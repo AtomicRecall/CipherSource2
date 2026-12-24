@@ -1,4 +1,4 @@
-import { checkEseaLeague } from "../../../../../lib/faceit-auth";
+import { checkEseaLeague, getPlayerSummary, getTeamWithRoster } from "../../../../../lib/faceit-auth";
 
 export async function GET(req: Request) {
   const cookie = req.headers.get("cookie") || "";
@@ -34,11 +34,20 @@ export async function GET(req: Request) {
     };
   }
 
+  let team: any = null;
+  try {
+    team = esea && esea.teamId ? await getTeamWithRoster(esea.teamId) : null;
+  } catch {
+    team = null;
+  }
+
   return new Response(
     JSON.stringify({
       loggedIn: true,
       profile,
+      player: getPlayerSummary(profile),
       esea,
+      team,
     }),
     {
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },

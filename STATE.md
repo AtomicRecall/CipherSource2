@@ -14,3 +14,4 @@ Current task: none.
 - FACEIT login integration: white result page showing nickname + ESEA status.
 - FACEIT login production diagnostics for cipher.onl testing.
 - FACEIT login OAuth fix: correct authorize endpoint, PKCE/state, Basic token exchange, anchor login link.
+- SSO card: logged-in player summary + ESEA team/roster displayed in `.sso-card` via `/api/auth/faceit/me` (done; build passes).

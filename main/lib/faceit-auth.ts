@@ -28,6 +28,7 @@ export type EseaResult = {
   playing: boolean;
   season: number;
   teamName: string | null;
+  teamId: string | null;
   teamsChecked: number;
   note: string;
 };
@@ -39,6 +40,7 @@ export async function checkEseaLeague(profile: any): Promise<EseaResult> {
       playing: false,
       season: ESEA_CURRENT_SEASON,
       teamName: null,
+      teamId: null,
       teamsChecked: 0,
       note: "no player_id in profile",
     };
@@ -57,6 +59,7 @@ export async function checkEseaLeague(profile: any): Promise<EseaResult> {
       playing: false,
       season: ESEA_CURRENT_SEASON,
       teamName: null,
+      teamId: null,
       teamsChecked: 0,
       note: `check failed: ${err instanceof Error ? err.message : String(err)}`,
     };
@@ -67,6 +70,7 @@ export async function checkEseaLeague(profile: any): Promise<EseaResult> {
       playing: false,
       season: ESEA_CURRENT_SEASON,
       teamName: null,
+      teamId: null,
       teamsChecked: 0,
       note: `could not fetch teams (HTTP ${teamsResp.status})`,
     };
@@ -99,6 +103,7 @@ export async function checkEseaLeague(profile: any): Promise<EseaResult> {
             playing: true,
             season: ESEA_CURRENT_SEASON,
             teamName: team.name || team.team_id || null,
+            teamId: teamId || null,
             teamsChecked: teamsToCheck.length,
             note: "Active in ESEA League",
           };
@@ -113,6 +118,7 @@ export async function checkEseaLeague(profile: any): Promise<EseaResult> {
     playing: false,
     season: ESEA_CURRENT_SEASON,
     teamName: null,
+    teamId: null,
     teamsChecked: teamsToCheck.length,
     note: "Not found in an active ESEA League season",
   };
@@ -151,4 +157,49 @@ export function createOAuthState(): string {
 export function readCookie(cookieHeader: string, name: string): string | null {
   const m = cookieHeader.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]+)"));
   return m ? decodeURIComponent(m[1]) : null;
+}
+
+export function getPlayerSummary(profile: any) {
+  const games = profile?.games ?? {};
+  const cs2 = games?.cs2;
+  const game = cs2 ?? Object.values(games)[0] ?? null;
+
+  return {
+    player_id: profile?.player_id ?? null,
+    nickname: profile?.nickname ?? null,
+    avatar: profile?.avatar ?? null,
+    country: profile?.country ?? null,
+    faceit_url: profile?.faceit_url ?? null,
+    elo: game?.skill_level ?? game?.elo ?? null,
+    skill_level: game?.skill_level ?? null,
+    region: game?.region ?? null,
+  };
+}
+
+export async function getTeamWithRoster(teamId: string) {
+  try {
+    const res = await fetch(
+      `https://open.faceit.com/data/v4/teams/${encodeURIComponent(teamId)}`,
+      { headers: getFaceitHeaders(), cache: "no-store" }
+    );
+    if (!res.ok) return null;
+    const json = await res.json();
+    const members = Array.isArray(json?.members)
+      ? json.members.map((m: any) => ({
+          player_id: m?.player_id ?? null,
+          nickname: m?.nickname ?? null,
+          avatar: m?.avatar ?? null,
+          country: m?.country ?? null,
+          membership: m?.membership ?? null,
+        }))
+      : [];
+    return {
+      team_id: json?.team_id ?? null,
+      name: json?.name ?? null,
+      avatar: json?.avatar ?? null,
+      members,
+    };
+  } catch {
+    return null;
+  }
 }

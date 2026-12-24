@@ -20,5 +20,235 @@ function attachFaceitLogin() {
   bindFaceitLogin(document.getElementById("faceit-sso"));
 }
 
+function countryCodeToFlag(code) {
+  if (!code || typeof code !== "string") return "";
+  const c = code.toUpperCase();
+  if (c.length !== 2) return "";
+  const base = "A".charCodeAt(0);
+  const offset = 127397;
+  return String.fromCodePoint(c.charCodeAt(0) - base + offset, c.charCodeAt(1) - base + offset);
+}
+
+function el(tag, cls) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  return e;
+}
+
+function renderLoggedIn(data) {
+  const player = data.player || {};
+  const esea = data.esea || {};
+  const team = data.team || null;
+
+  const card = document.querySelector(".sso-card");
+  if (!card) return;
+
+  let profile = document.getElementById("sso-profile");
+  if (!profile) {
+    profile = document.createElement("div");
+    profile.id = "sso-profile";
+    profile.className = "sso-profile";
+    profile.style.display = "none";
+    const close = card.querySelector(".sso-close");
+    if (close) {
+      close.parentNode.insertBefore(profile, close);
+    } else {
+      card.appendChild(profile);
+    }
+  }
+
+  const overlay = document.getElementById("sso-overlay");
+  if (overlay) overlay.classList.add("sso-logged-in");
+
+  const title = document.getElementById("sso-title");
+  if (title) title.textContent = "Your FACEIT Account";
+
+  const loginLink = document.getElementById("faceitLoginLink");
+  if (loginLink) loginLink.style.display = "none";
+
+  const desc = document.getElementById("sso-desc");
+  if (desc) desc.style.display = "none";
+  const remember = document.querySelector(".remember");
+  if (remember) remember.style.display = "none";
+
+  profile.innerHTML = "";
+  profile.style.display = "";
+
+  const head = el("div", "sso-player-head");
+  const avatarImg = el("img", "sso-avatar");
+  if (player.avatar) {
+    avatarImg.src = player.avatar;
+    avatarImg.alt = player.nickname || "avatar";
+  } else {
+    avatarImg.src = "";
+    avatarImg.alt = "avatar";
+    avatarImg.style.width = "56px";
+    avatarImg.style.height = "56px";
+    avatarImg.style.borderRadius = "50%";
+    avatarImg.style.background = "#444";
+  }
+
+  const meta = el("div", "sso-meta");
+  if (player.nickname) {
+    const nameWrap = el("div", "sso-name-wrap");
+    const name = el("span", "sso-nickname");
+    name.textContent = player.nickname;
+    if (player.faceit_url) {
+      const a = document.createElement("a");
+      a.href = player.faceit_url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = player.nickname;
+      nameWrap.appendChild(a);
+    } else {
+      nameWrap.appendChild(name);
+    }
+    meta.appendChild(nameWrap);
+  }
+  if (player.country) {
+    const flag = el("span", "sso-flag");
+    flag.textContent = countryCodeToFlag(player.country);
+    meta.appendChild(flag);
+  }
+  head.appendChild(avatarImg);
+  head.appendChild(meta);
+
+  const statRows = el("div", "sso-stats");
+  if (player.player_id) {
+    statRows.appendChild(statRow("Player ID", player.player_id));
+  }
+  if (player.elo != null) {
+    statRows.appendChild(statRow("ELO", player.elo));
+  }
+  if (player.skill_level != null) {
+    statRows.appendChild(statRow("Skill level", player.skill_level));
+  }
+  if (player.region != null) {
+    statRows.appendChild(statRow("Region", player.region));
+  }
+
+  const eseaBox = el("div", "sso-esea");
+  const playing = esea.playing === true ? "Yes" : "No";
+  const eseaTitle = el("div", "sso-esea-title");
+  eseaTitle.textContent = "Plays in ESEA League: " + playing;
+  eseaBox.appendChild(eseaTitle);
+  if (esea.note) {
+    const note = el("div", "sso-esea-note");
+    note.textContent = esea.note;
+    eseaBox.appendChild(note);
+  }
+  if (esea.season != null) {
+    const season = el("div", "sso-esea-season");
+    season.textContent = "Season " + esea.season;
+    eseaBox.appendChild(season);
+  }
+  if (esea.teamName) {
+    const teamName = el("div", "sso-esea-team");
+    teamName.textContent = "Team: " + esea.teamName;
+    eseaBox.appendChild(teamName);
+  }
+
+  profile.appendChild(head);
+  profile.appendChild(statRows);
+  profile.appendChild(eseaBox);
+
+  if (team) {
+    const teamBlock = el("div", "sso-team");
+    const teamHead = el("div", "sso-team-head");
+    const teamAvatar = el("img", "sso-team-avatar");
+    if (team.avatar) {
+      teamAvatar.src = team.avatar;
+      teamAvatar.alt = team.name || "team";
+    } else {
+      teamAvatar.src = "";
+      teamAvatar.style.width = "32px";
+      teamAvatar.style.height = "32px";
+      teamAvatar.style.borderRadius = "50%";
+      teamAvatar.style.background = "#444";
+    }
+    const teamName = el("div", "sso-team-name");
+    teamName.textContent = team.name || "ESEA Team";
+    teamHead.appendChild(teamAvatar);
+    teamHead.appendChild(teamName);
+
+    const roster = el("div", "sso-roster");
+    const rosterTitle = el("div", "sso-roster-title");
+    rosterTitle.textContent = "Roster";
+    roster.appendChild(rosterTitle);
+
+    const list = el("ul", "sso-roster-list");
+    (team.members || []).forEach(function (m) {
+      const row = el("li", "sso-roster-row");
+      const mAvatar = el("img", "sso-member-avatar");
+      if (m.avatar) {
+        mAvatar.src = m.avatar;
+        mAvatar.alt = m.nickname || "member";
+      } else {
+        mAvatar.src = "";
+        mAvatar.style.width = "28px";
+        mAvatar.style.height = "28px";
+        mAvatar.style.borderRadius = "50%";
+        mAvatar.style.background = "#444";
+      }
+      const info = el("div", "sso-member-info");
+      const mName = el("div", "sso-member-name");
+      mName.textContent = m.nickname || "Unknown";
+      const mCountry = el("div", "sso-member-country");
+      mCountry.textContent = m.country ? countryCodeToFlag(m.country) : "";
+      info.appendChild(mName);
+      info.appendChild(mCountry);
+      if (m.membership) {
+        const badge = el("span", "sso-membership");
+        badge.textContent = m.membership;
+        row.appendChild(badge);
+      }
+      row.appendChild(mAvatar);
+      row.appendChild(info);
+      list.appendChild(row);
+    });
+    roster.appendChild(list);
+
+    teamBlock.appendChild(teamHead);
+    teamBlock.appendChild(roster);
+    profile.appendChild(teamBlock);
+  } else {
+    const noTeam = el("div", "sso-no-team");
+    noTeam.textContent = "No active ESEA League team found";
+    profile.appendChild(noTeam);
+  }
+}
+
+function statRow(label, value) {
+  const row = el("div", "sso-stat-row");
+  const lab = el("span", "sso-stat-label");
+  lab.textContent = label + ":";
+  const val = el("span", "sso-stat-value");
+  val.textContent = String(value);
+  row.appendChild(lab);
+  row.appendChild(val);
+  return row;
+}
+
+function loadFaceitAccount() {
+  try {
+    fetch("/api/auth/faceit/me", { credentials: "same-origin", cache: "no-store" }).then(function (res) {
+      if (res.status === 401) {
+        return;
+      }
+      if (!res.ok) {
+        return;
+      }
+      return res.json().then(function (data) {
+        if (data && data.loggedIn === true) {
+          renderLoggedIn(data);
+        }
+      });
+    });
+  } catch (err) {
+    // leave login UI usable
+  }
+}
+
 attachFaceitLogin();
 document.addEventListener("DOMContentLoaded", attachFaceitLogin);
+loadFaceitAccount();

@@ -45,3 +45,5 @@ Run inside `main/` (repo root has no package.json):
 - FACEIT login: production diagnostics (status endpoint, white error pages, origin/timeout hardening).
 - FACEIT login: fixed authorize URL (accounts.faceit.com/accounts), PKCE S256 + state cookies, Basic-auth token exchange, link fallback on login button.
 - FACEIT login: added `redirect_popup=true` to authorize URL params (FACEIT requires it to redirect the opened page).
+- SSO card: plan handed off to show logged-in player summary + ESEA team roster from `/api/auth/faceit/me`.
+- SSO card: implemented logged-in player + team/roster display (faceit-auth.ts getPlayerSummary/getTeamWithRoster, me route returns player+team, faceit-auth.js renders into #sso-profile, HTML + CSS container/styles).
