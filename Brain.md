@@ -40,6 +40,7 @@ Run inside `main/` (repo root has no package.json):
 
 ## Recent changes
 (local model: append one line per completed task here)
+- Added `main/public/images/S60logo.png` (round "60" badge cropped from the user's Season 60 banner).
 - Setup: created Brain.md, STATE.md, CLAUDE.md.
 - FACEIT login: origin-aware OAuth, plain white result page with FACEIT name + ESEA League check, wired login buttons.
 - FACEIT login: production diagnostics (status endpoint, white error pages, origin/timeout hardening).
