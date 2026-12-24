@@ -56,6 +56,93 @@ function levelBadge(level) {
   return img;
 }
 
+function formatDateKey(d) {
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return d.getFullYear() + "-" + m + "-" + day;
+}
+
+function renderMatchCalendar(matches) {
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayKey = formatDateKey(todayStart);
+  const startOfWeek = new Date(todayStart.getFullYear(), todayStart.getMonth(), todayStart.getDate() - todayStart.getDay());
+
+  const days = [];
+  for (let i = 0; i < 14; i++) {
+    days.push(new Date(startOfWeek.getFullYear(), startOfWeek.getMonth(), startOfWeek.getDate() + i));
+  }
+
+  const byDate = {};
+  (matches || []).forEach(function (m) {
+    let key;
+    if (typeof m.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(m.date)) {
+      key = m.date;
+    } else {
+      const parsed = m.date ? new Date(m.date) : null;
+      key = parsed && !isNaN(parsed.getTime()) ? formatDateKey(parsed) : null;
+    }
+    if (key) {
+      if (!byDate[key]) byDate[key] = [];
+      byDate[key].push(m);
+    }
+  });
+
+  const calendar = el("div", "sso-calendar");
+
+  const head = el("div", "sso-calendar-head");
+  const title = el("div", "sso-calendar-title");
+  title.textContent = "Next Match";
+  const range = el("div", "sso-calendar-range");
+  range.textContent = days[0].toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " – " + days[13].toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  head.appendChild(title);
+  head.appendChild(range);
+  calendar.appendChild(head);
+
+  const weekdays = el("div", "sso-calendar-weekdays");
+  ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach(function (label) {
+    const wd = el("div");
+    wd.textContent = label;
+    weekdays.appendChild(wd);
+  });
+  calendar.appendChild(weekdays);
+
+  const grid = el("div", "sso-calendar-grid");
+  days.forEach(function (d) {
+    const key = formatDateKey(d);
+    const cell = el("div", "sso-calendar-day");
+    cell.dataset.date = key;
+    if (key === todayKey) cell.classList.add("is-today");
+    if (d.getTime() < todayStart.getTime()) cell.classList.add("is-past");
+
+    const num = el("span", "sso-calendar-num");
+    num.textContent = d.getDate() === 1 ? d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : String(d.getDate());
+    cell.appendChild(num);
+
+    (byDate[key] || []).forEach(function (m) {
+      const oppId = m.opponentId || m.opponent_id || m.team_id;
+      const link = oppId ? document.createElement("a") : document.createElement("span");
+      link.className = "sso-calendar-match";
+      if (oppId) {
+        link.href = "/" + encodeURIComponent(oppId);
+      }
+      link.textContent = "vs " + (m.opponentName || m.opponent_name || m.name || "Opponent");
+      cell.appendChild(link);
+    });
+
+    grid.appendChild(cell);
+  });
+  calendar.appendChild(grid);
+
+  if ((matches || []).length === 0) {
+    const empty = el("div", "sso-calendar-empty");
+    empty.textContent = "No upcoming matches scheduled";
+    calendar.appendChild(empty);
+  }
+
+  return calendar;
+}
+
 function renderLoggedIn(data) {
   const player = data.player || {};
   const team = data.team || null;
@@ -248,6 +335,7 @@ function renderLoggedIn(data) {
     teamBlock.appendChild(teamHead);
     teamBlock.appendChild(roster);
     profile.appendChild(teamBlock);
+    profile.appendChild(renderMatchCalendar((data.esea && data.esea.upcomingMatches) || []));
   } else {
     const noTeam = el("div", "sso-no-team");
     noTeam.textContent = "No active ESEA League team found";
