@@ -19,6 +19,7 @@ export async function GET(req: Request) {
     state,
     code_challenge: challenge,
     code_challenge_method: "S256",
+    redirect_popup: "true",
   });
 
   const secure = getRequestOrigin(req).startsWith("https://") ? "; Secure" : "";

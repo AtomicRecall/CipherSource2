@@ -44,3 +44,4 @@ Run inside `main/` (repo root has no package.json):
 - FACEIT login: origin-aware OAuth, plain white result page with FACEIT name + ESEA League check, wired login buttons.
 - FACEIT login: production diagnostics (status endpoint, white error pages, origin/timeout hardening).
 - FACEIT login: fixed authorize URL (accounts.faceit.com/accounts), PKCE S256 + state cookies, Basic-auth token exchange, link fallback on login button.
+- FACEIT login: added `redirect_popup=true` to authorize URL params (FACEIT requires it to redirect the opened page).
