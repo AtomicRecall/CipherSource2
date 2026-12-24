@@ -167,10 +167,10 @@ export function getPlayerSummary(profile: any) {
   return {
     player_id: profile?.player_id ?? null,
     nickname: profile?.nickname ?? null,
-    avatar: profile?.avatar ?? null,
+    avatar: profile?.avatar || profile?.picture || null,
     country: profile?.country ?? null,
     faceit_url: profile?.faceit_url ?? null,
-    elo: game?.skill_level ?? game?.elo ?? null,
+    elo: game?.faceit_elo ?? game?.elo ?? null,
     skill_level: game?.skill_level ?? null,
     region: game?.region ?? null,
   };

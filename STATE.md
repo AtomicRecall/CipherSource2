@@ -16,3 +16,4 @@ Current task: none.
 - FACEIT login OAuth fix: correct authorize endpoint, PKCE/state, Basic token exchange, anchor login link.
 - SSO card: logged-in player summary + ESEA team/roster displayed in `.sso-card` via `/api/auth/faceit/me` (done; build passes).
 - SSO card: hide old login UI when logged in + Log out button clearing `faceit_session` cookie (done; build passes).
+- SSO card fix: avatar, country flags, real ELO, logout button width (done; build passes).

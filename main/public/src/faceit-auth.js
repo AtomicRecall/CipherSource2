@@ -24,9 +24,8 @@ function countryCodeToFlag(code) {
   if (!code || typeof code !== "string") return "";
   const c = code.toUpperCase();
   if (c.length !== 2) return "";
-  const base = "A".charCodeAt(0);
   const offset = 127397;
-  return String.fromCodePoint(c.charCodeAt(0) - base + offset, c.charCodeAt(1) - base + offset);
+  return String.fromCodePoint(c.charCodeAt(0) + offset, c.charCodeAt(1) + offset);
 }
 
 function el(tag, cls) {
