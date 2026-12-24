@@ -912,7 +912,8 @@ h3{
   font-weight: bold;
   font-family: 'Play', sans-serif;
   cursor: pointer;
-  width: calc(100% - 20px);
+  width: calc(100% - 40px);
+  filter: drop-shadow(3px 3px 6px rgba(0, 0, 0, 0.6));
 }
 .sso-logout-btn:hover {
   filter: drop-shadow(1px 1px 2px #fff);
@@ -920,4 +921,21 @@ h3{
 .sso-logout-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+.sso-level {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.sso-member-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.sso-member-elo {
+  font-size: 0.8rem;
+  color: #ddd;
+  white-space: nowrap;
 }

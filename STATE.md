@@ -4,7 +4,7 @@ Built: Next.js app in `main/` (team profile viewer, stats/charts, match navbar, 
 
 In progress: uncommitted modification in `main/components/CreateTeamProfile.tsx` (git status: `M main/components/CreateTeamProfile.tsx`), continued fixes from recent commits (team empire / team a/b fixes, visibility fixes, icicle graph size). Version strings differ: package.json `2.8.5`, `public/src/version-config.js` `CS2 Alpha 2.9.0`, latest commit "Cipher Alpha 2.9.5".
 
-Notes: `main/node_modules` is absent, so `npm install` in `main/` is required before `npm run build`. No tests.
+Notes: `main/node_modules` installed; `npm run build` passes. No tests.
 
 Current task: none.
 
@@ -17,3 +17,4 @@ Current task: none.
 - SSO card: logged-in player summary + ESEA team/roster displayed in `.sso-card` via `/api/auth/faceit/me` (done; build passes).
 - SSO card: hide old login UI when logged in + Log out button clearing `faceit_session` cookie (done; build passes).
 - SSO card fix: avatar, country flags, real ELO, logout button width (done; build passes).
+- SSO card: level badges for player + roster members, roster ELO, removed ESEA box/Region row, logout btn narrower + drop shadow (done; build passes).

@@ -184,15 +184,31 @@ export async function getTeamWithRoster(teamId: string) {
     );
     if (!res.ok) return null;
     const json = await res.json();
-    const members = Array.isArray(json?.members)
-      ? json.members.map((m: any) => ({
-          player_id: m?.player_id ?? null,
+    const members = await Promise.all(
+      (Array.isArray(json?.members) ? json.members : []).map(async (m: any) => {
+        let player: any = null;
+        if (m?.user_id || m?.player_id) {
+          try {
+            const r = await fetch(
+              `https://open.faceit.com/data/v4/players/${encodeURIComponent(m.user_id || m.player_id)}`,
+              { headers: getFaceitHeaders(), cache: "no-store", signal: AbortSignal.timeout(5000) }
+            );
+            if (r.ok) player = await r.json();
+          } catch {
+            // show the member without level/elo
+          }
+        }
+        return {
+          player_id: m?.user_id ?? m?.player_id ?? null,
           nickname: m?.nickname ?? null,
-          avatar: m?.avatar ?? null,
-          country: m?.country ?? null,
+          avatar: m?.avatar || player?.avatar || null,
+          country: m?.country || player?.country || null,
           membership: m?.membership ?? null,
-        }))
-      : [];
+          skill_level: player?.games?.cs2?.skill_level ?? null,
+          elo: player?.games?.cs2?.faceit_elo ?? null,
+        };
+      })
+    );
     return {
       team_id: json?.team_id ?? null,
       name: json?.name ?? null,

@@ -34,9 +34,28 @@ function el(tag, cls) {
   return e;
 }
 
+function levelBadge(level) {
+  const n = Number(level);
+  if (!Number.isInteger(n) || n < 1 || n > 10) return null;
+  const color = n === 1 ? "#eeeeee" : n <= 3 ? "#1ce400" : n <= 7 ? "#ffc800" : n <= 9 ? "#ff6309" : "#fe1f00";
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' +
+    '<circle cx="16" cy="16" r="16" fill="#1f1f22"/>' +
+    '<g fill="none" stroke-width="3" transform="rotate(135 16 16)">' +
+    '<circle cx="16" cy="16" r="12" stroke="#4b4e4e" stroke-dasharray="56.55 75.4"/>' +
+    '<circle cx="16" cy="16" r="12" stroke="' + color + '" stroke-dasharray="' + (56.55 * n / 10).toFixed(2) + ' 75.4"/>' +
+    '</g>' +
+    '<text x="16" y="20" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="' + color + '">' + n + '</text>' +
+    '</svg>';
+  const img = el("img", "sso-level");
+  img.src = "data:image/svg+xml," + encodeURIComponent(svg);
+  img.alt = "Level " + n;
+  img.title = "Level " + n;
+  return img;
+}
+
 function renderLoggedIn(data) {
   const player = data.player || {};
-  const esea = data.esea || {};
   const team = data.team || null;
 
   const card = document.querySelector(".sso-card");
@@ -128,37 +147,15 @@ function renderLoggedIn(data) {
   if (player.elo != null) {
     statRows.appendChild(statRow("ELO", player.elo));
   }
-  if (player.skill_level != null) {
-    statRows.appendChild(statRow("Skill level", player.skill_level));
-  }
-  if (player.region != null) {
-    statRows.appendChild(statRow("Region", player.region));
-  }
-
-  const eseaBox = el("div", "sso-esea");
-  const playing = esea.playing === true ? "Yes" : "No";
-  const eseaTitle = el("div", "sso-esea-title");
-  eseaTitle.textContent = "Plays in ESEA League: " + playing;
-  eseaBox.appendChild(eseaTitle);
-  if (esea.note) {
-    const note = el("div", "sso-esea-note");
-    note.textContent = esea.note;
-    eseaBox.appendChild(note);
-  }
-  if (esea.season != null) {
-    const season = el("div", "sso-esea-season");
-    season.textContent = "Season " + esea.season;
-    eseaBox.appendChild(season);
-  }
-  if (esea.teamName) {
-    const teamName = el("div", "sso-esea-team");
-    teamName.textContent = "Team: " + esea.teamName;
-    eseaBox.appendChild(teamName);
+  const ownBadge = levelBadge(player.skill_level);
+  if (ownBadge) {
+    const row = statRow("Skill level", "");
+    row.querySelector(".sso-stat-value").appendChild(ownBadge);
+    statRows.appendChild(row);
   }
 
   profile.appendChild(head);
   profile.appendChild(statRows);
-  profile.appendChild(eseaBox);
 
   if (team) {
     const teamBlock = el("div", "sso-team");
@@ -212,6 +209,15 @@ function renderLoggedIn(data) {
       }
       row.appendChild(mAvatar);
       row.appendChild(info);
+      const stats = el("div", "sso-member-stats");
+      if (m.elo != null) {
+        const elo = el("span", "sso-member-elo");
+        elo.textContent = m.elo + " ELO";
+        stats.appendChild(elo);
+      }
+      const badge10 = levelBadge(m.skill_level);
+      if (badge10) stats.appendChild(badge10);
+      row.appendChild(stats);
       list.appendChild(row);
     });
     roster.appendChild(list);
