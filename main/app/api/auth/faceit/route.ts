@@ -36,6 +36,11 @@ export async function GET(req: Request) {
     "Set-Cookie",
     `faceit_pkce_verifier=${verifier}; Path=/api/auth/faceit; HttpOnly; SameSite=Lax; Max-Age=600${secure}`
   );
+  const remember = new URL(req.url).searchParams.get("remember") === "1" ? "1" : "0";
+  headers.append(
+    "Set-Cookie",
+    `faceit_remember=${remember}; Path=/api/auth/faceit; HttpOnly; SameSite=Lax; Max-Age=600${secure}`
+  );
 
   return new Response(null, { status: 302, headers });
 }

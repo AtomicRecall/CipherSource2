@@ -1,7 +1,9 @@
 function startFaceitLogin(e) {
   e.preventDefault();
   const href = e.currentTarget && e.currentTarget.getAttribute && e.currentTarget.getAttribute("href");
-  window.location.href = href || "/api/auth/faceit";
+  const remember = document.getElementById("remember-me");
+  const flag = remember && remember.checked ? "1" : "0";
+  window.location.href = (href || "/api/auth/faceit") + "?remember=" + flag;
 }
 
 function bindFaceitLogin(el) {
@@ -318,24 +320,40 @@ function statRow(label, value) {
   return row;
 }
 
+function renderLoading() {
+  const profile = document.getElementById("sso-profile");
+  if (!profile) return;
+  ["sso-title", "faceitname", "sso-desc", "faceitLoginLink", "useSteam"].forEach(function (id) {
+    const node = document.getElementById(id);
+    if (node) node.style.display = "none";
+  });
+  const remember = document.querySelector(".remember");
+  if (remember) remember.style.display = "none";
+
+  profile.innerHTML = "";
+  profile.style.display = "";
+  const box = el("div", "sso-loading");
+  box.appendChild(el("div", "sso-spinner"));
+  const text = el("div");
+  text.textContent = "Loading your account...";
+  box.appendChild(text);
+  profile.appendChild(box);
+}
+
 function loadFaceitAccount() {
-  try {
-    fetch("/api/auth/faceit/me", { credentials: "same-origin", cache: "no-store" }).then(function (res) {
-      if (res.status === 401) {
-        return;
+  renderLoading();
+  fetch("/api/auth/faceit/me", { credentials: "same-origin", cache: "no-store" })
+    .then(function (res) {
+      return res.ok ? res.json() : null;
+    })
+    .then(function (data) {
+      if (data && data.loggedIn === true) {
+        renderLoggedIn(data);
+      } else {
+        renderLoggedOut();
       }
-      if (!res.ok) {
-        return;
-      }
-      return res.json().then(function (data) {
-        if (data && data.loggedIn === true) {
-          renderLoggedIn(data);
-        }
-      });
-    });
-  } catch (err) {
-    // leave login UI usable
-  }
+    })
+    .catch(renderLoggedOut);
 }
 
 attachFaceitLogin();

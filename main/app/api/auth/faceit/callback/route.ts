@@ -52,6 +52,7 @@ export async function GET(req: Request) {
     return [
       `faceit_oauth_state=; Path=/api/auth/faceit; HttpOnly; SameSite=Lax; Max-Age=0${secure}`,
       `faceit_pkce_verifier=; Path=/api/auth/faceit; HttpOnly; SameSite=Lax; Max-Age=0${secure}`,
+      `faceit_remember=; Path=/api/auth/faceit; HttpOnly; SameSite=Lax; Max-Age=0${secure}`,
     ];
   }
 
@@ -147,9 +148,10 @@ export async function GET(req: Request) {
     const esea = await checkEseaLeague(profile);
 
     const isSecure = origin.startsWith("https://");
+    const maxAge = readCookie(cookieHeader, "faceit_remember") === "1" ? "; Max-Age=2592000" : "";
     const sessionCookie = `faceit_session=${encodeURIComponent(
       JSON.stringify(profile)
-    )}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${
+    )}; Path=/; HttpOnly; SameSite=Lax${maxAge}${
       isSecure ? "; Secure" : ""
     }`;
 

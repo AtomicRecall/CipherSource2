@@ -19,3 +19,5 @@ Current task: none.
 - SSO card fix: avatar, country flags, real ELO, logout button width (done; build passes).
 - SSO card: level badges for player + roster members, roster ELO, removed ESEA box/Region row, logout btn narrower + drop shadow (done; build passes).
 - SSO team block: `.sso-team` becomes `<details>`/`<summary>` dropdown with season label + `S<N>logo.png` logo in header; done; build passes.
+- SSO card: loading state ("Loading your account..." + spinner) while `/api/auth/faceit/me` pending; login UI restored on miss/failure; done; build passes.
+- "Remember me" cookie lifetime: `startFaceitLogin` appends `?remember=` flag; `/api/auth/faceit` sets `faceit_remember` cookie; callback reads `faceit_remember` to set `faceit_session` Max-Age (30 days vs session); logout clears it; done; build passes.

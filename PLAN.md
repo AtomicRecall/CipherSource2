@@ -1,70 +1,44 @@
-# PLAN: Make the SSO team block a dropdown with season and season logo
+# PLAN: Make "Remember me" control the login cookie lifetime
 
 ## Goal
-The `.sso-team` block becomes a clickable dropdown whose header shows the team avatar, team name, ESEA season and that season's logo; the roster shows when open.
+With "Remember me" ticked, `faceit_session` lasts 30 days; unticked, it is a browser-session cookie.
 
 ## Files
-- main/public/src/faceit-auth.js  (edit: team block in `renderLoggedIn`)
-- main/public/src/front-end-styling.css  (edit: append rules)
+- main/public/src/faceit-auth.js  (edit: `startFaceitLogin`)
+- main/app/api/auth/faceit/route.ts  (edit: `GET`)
+- main/app/api/auth/faceit/callback/route.ts  (edit: `GET`, `clearOAuthCookies`)
 
 ## Steps
-1. In `renderLoggedIn` in `main/public/src/faceit-auth.js`, change `const teamBlock = el("div", "sso-team");` to `const teamBlock = el("details", "sso-team");`.
-2. Change `const teamHead = el("div", "sso-team-head");` to `const teamHead = el("summary", "sso-team-head");`.
-3. Right after `teamHead.appendChild(teamName);` add:
+1. In `main/public/src/faceit-auth.js`, in `startFaceitLogin`, replace the line `window.location.href = href || "/api/auth/faceit";` with:
 ```js
-    const seasonNumber = data.esea && data.esea.season;
-    if (seasonNumber != null) {
-      const seasonBox = el("div", "sso-team-season");
-      const seasonLabel = el("span");
-      seasonLabel.textContent = "ESEA Season " + seasonNumber;
-      const seasonLogo = el("img", "sso-season-logo");
-      seasonLogo.src = "/images/S" + seasonNumber + "logo.png";
-      seasonLogo.alt = "Season " + seasonNumber + " logo";
-      seasonBox.appendChild(seasonLabel);
-      seasonBox.appendChild(seasonLogo);
-      teamHead.appendChild(seasonBox);
-    }
+  const remember = document.getElementById("remember-me");
+  const flag = remember && remember.checked ? "1" : "0";
+  window.location.href = (href || "/api/auth/faceit") + "?remember=" + flag;
 ```
-4. Append to `main/public/src/front-end-styling.css`:
-```css
-.sso-team > summary {
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-  margin-bottom: 0;
-}
-.sso-team > summary::-webkit-details-marker {
-  display: none;
-}
-.sso-team > summary::after {
-  content: "\25BC";
-  font-size: 0.7rem;
-  color: #FF6900;
-  transition: transform 0.2s;
-}
-.sso-team[open] > summary {
-  margin-bottom: 8px;
-}
-.sso-team[open] > summary::after {
-  transform: rotate(180deg);
-}
-.sso-team-season {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  font-size: 0.8rem;
-  color: #bbb;
-  white-space: nowrap;
-}
-.sso-season-logo {
-  width: 30px;
-  height: auto;
-}
+2. In `main/app/api/auth/faceit/route.ts`, in `GET`, after the two existing `headers.append("Set-Cookie", ...)` calls, add:
+```ts
+  const remember = new URL(req.url).searchParams.get("remember") === "1" ? "1" : "0";
+  headers.append(
+    "Set-Cookie",
+    `faceit_remember=${remember}; Path=/api/auth/faceit; HttpOnly; SameSite=Lax; Max-Age=600${secure}`
+  );
+```
+3. In `main/app/api/auth/faceit/callback/route.ts`, in `clearOAuthCookies`, add a third array entry:
+```ts
+      `faceit_remember=; Path=/api/auth/faceit; HttpOnly; SameSite=Lax; Max-Age=0${secure}`,
+```
+4. In the same file, replace the `const sessionCookie = ...` statement with:
+```ts
+    const maxAge = readCookie(cookieHeader, "faceit_remember") === "1" ? "; Max-Age=2592000" : "";
+    const sessionCookie = `faceit_session=${encodeURIComponent(
+      JSON.stringify(profile)
+    )}; Path=/; HttpOnly; SameSite=Lax${maxAge}${
+      isSecure ? "; Secure" : ""
+    }`;
 ```
 
 ## Constraints
-- Change nothing else. No new dependencies. Keep existing ids and class names.
+- Change nothing else. No new dependencies.
 
 ## Acceptance check
 `cd main && npm run build`
