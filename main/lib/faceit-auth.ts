@@ -1,0 +1,129 @@
+import { getFaceitHeaders } from "../config/api-keys";
+
+export const ESEA_CURRENT_SEASON = 58;
+const MAX_TEAMS = 25;
+const TEAM_TIMEOUT_MS = 5000;
+
+export function getRequestOrigin(req: Request): string {
+  const xfh = req.headers.get("x-forwarded-host");
+  const xfp = req.headers.get("x-forwarded-proto");
+  if (xfh) {
+    const hostFirst = xfh.split(",")[0].trim().toLowerCase();
+    if (hostFirst) {
+      const protoFirst = (xfp ? xfp.split(",")[0].trim() : "https").toLowerCase();
+      return new URL(`${protoFirst}://${hostFirst}`).origin;
+    }
+  }
+  return new URL(req.url).origin;
+}
+
+export function getRedirectUri(req: Request): string {
+  return (
+    process.env.FACEIT_REDIRECT_URI ||
+    `${getRequestOrigin(req)}/api/auth/faceit/callback`
+  );
+}
+
+export type EseaResult = {
+  playing: boolean;
+  season: number;
+  teamName: string | null;
+  teamsChecked: number;
+  note: string;
+};
+
+export async function checkEseaLeague(profile: any): Promise<EseaResult> {
+  const playerId = profile?.player_id;
+  if (!playerId) {
+    return {
+      playing: false,
+      season: ESEA_CURRENT_SEASON,
+      teamName: null,
+      teamsChecked: 0,
+      note: "no player_id in profile",
+    };
+  }
+
+  let teamsResp: Response;
+  try {
+    teamsResp = await fetch(
+      `https://open.faceit.com/data/v4/players/${encodeURIComponent(
+        playerId
+      )}/teams`,
+      { headers: getFaceitHeaders(), cache: "no-store", signal: AbortSignal.timeout(TEAM_TIMEOUT_MS) }
+    );
+  } catch (err) {
+    return {
+      playing: false,
+      season: ESEA_CURRENT_SEASON,
+      teamName: null,
+      teamsChecked: 0,
+      note: `check failed: ${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
+
+  if (!teamsResp.ok) {
+    return {
+      playing: false,
+      season: ESEA_CURRENT_SEASON,
+      teamName: null,
+      teamsChecked: 0,
+      note: `could not fetch teams (HTTP ${teamsResp.status})`,
+    };
+  }
+
+  const teamsJson = await teamsResp.json();
+  const teams = Array.isArray(teamsJson?.items) ? teamsJson.items : [];
+  const teamsToCheck = teams.slice(0, MAX_TEAMS);
+
+  for (const team of teamsToCheck) {
+    const teamId = team?.team_id;
+    if (!teamId) continue;
+    try {
+      const proxyRes = await fetch(
+        `https://cipher-virid.vercel.app/api/TeamLeagueProxy?teamId=${encodeURIComponent(
+          teamId
+        )}`,
+        { cache: "no-store", signal: AbortSignal.timeout(TEAM_TIMEOUT_MS) }
+      );
+      if (!proxyRes.ok) continue;
+      const proxyJson = await proxyRes.json();
+      const payload = Array.isArray(proxyJson?.payload) ? proxyJson.payload : [];
+      const seasons = Array.isArray(payload[0]?.league_seasons_info)
+        ? payload[0].league_seasons_info
+        : [];
+      for (const entry of seasons) {
+        const seasonNumber = Number(entry?.season_number);
+        if (!Number.isNaN(seasonNumber) && seasonNumber >= ESEA_CURRENT_SEASON) {
+          return {
+            playing: true,
+            season: ESEA_CURRENT_SEASON,
+            teamName: team.name || team.team_id || null,
+            teamsChecked: teamsToCheck.length,
+            note: "Active in ESEA League",
+          };
+        }
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  return {
+    playing: false,
+    season: ESEA_CURRENT_SEASON,
+    teamName: null,
+    teamsChecked: teamsToCheck.length,
+    note: "Not found in an active ESEA League season",
+  };
+}
+
+export function escapeHtml(s: unknown): string {
+  if (s === null || s === undefined) return "";
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}

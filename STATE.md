@@ -1,0 +1,15 @@
+# State
+
+Built: Next.js app in `main/` (team profile viewer, stats/charts, match navbar, FACEIT auth route handlers) and static search pages in `main/public/` (home.html, search.html, top20.html). README documents stack and flow (Next 16/React 19 claim vs package.json `next ^16.0.7`, `react ^19.2.1`).
+
+In progress: uncommitted modification in `main/components/CreateTeamProfile.tsx` (git status: `M main/components/CreateTeamProfile.tsx`), continued fixes from recent commits (team empire / team a/b fixes, visibility fixes, icicle graph size). Version strings differ: package.json `2.8.5`, `public/src/version-config.js` `CS2 Alpha 2.9.0`, latest commit "Cipher Alpha 2.9.5".
+
+Notes: `main/node_modules` is absent, so `npm install` in `main/` is required before `npm run build`. No tests.
+
+Current task: none.
+
+## Done log
+(local model: append finished tasks)
+- Setup: created Brain.md, STATE.md, CLAUDE.md.
+- FACEIT login integration: white result page showing nickname + ESEA status.
+- FACEIT login production diagnostics for cipher.onl testing.

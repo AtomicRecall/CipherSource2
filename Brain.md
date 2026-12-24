@@ -1,0 +1,45 @@
+# Brain (read first; keep short)
+
+Cipher Source 2 (CS2) is a Next.js (App Router, Next 16, React 19, TypeScript, Tailwind v4, HeroUI v2, Nivo, ApexCharts, AG Grid) web app for viewing Counter-Strike 2 team profiles, stats, rosters and match info from the FACEIT API, plus static HTML search pages (`public/home.html`, `search.html`, `top20.html`) with plain JS in `public/src/`. The actual app lives in `main/` (repo root only holds `README.md`); run it from `main/` with `npm install`, then `npm run dev` (http://localhost:3000) or `npm run build && npm start`.
+
+## File map
+- `README.md` – project overview, tech stack, file structure notes
+- `main/package.json` – scripts (dev/build/start/lint) and dependencies
+- `main/next.config.js` – `typescript.ignoreBuildErrors: true`, rewrites `/home`,`/search`,`/top20` → static HTML, redirects `/search/:input` → `/search?input=:input`
+- `main/app/page.tsx` – redirects `/` to `/home`
+- `main/app/[team_id]/page.tsx` – dynamic team route; match-ID-shaped ids redirect to `/search/<id>`; renders `<CreateTeamProfile/>` + `returnButton`
+- `main/app/api/auth/faceit/**` – Steam/FACEIT OAuth route handlers
+- `main/app/layout.tsx`, `error.tsx`, `providers.tsx` – root layout, error boundary, providers
+- `main/components/CreateTeamProfile.tsx` – large client component; fetches team profile, renders rosters/season tabs (also does direct DOM manipulation)
+- `main/components/CreateStatsPage.tsx`, `CreateBarGraph.tsx`, `CreateIcicleGraph.tsx` – stats and chart views
+- `main/components/CreateMatchNavbar.tsx`, `AddSeasonToNavBar.tsx`, `CalculateStatsForNavBar.tsx` – match navbar / season handling
+- `main/components/Fetch*.js` – API clients (Profile, GameStats, LatestUsername, UpcomingMatches, VetoInformation)
+- `main/components/Flag.tsx`, `ProfileCard.tsx`, `SearchText.tsx`, `RosterSkeleton.tsx`, `StatsSkeleton.tsx`, `matchNavbarSkeleton.tsx`, `returnButton.tsx` – UI helpers/skeletons
+- `main/config/api-keys.ts` – `getFaceitHeaders()` with hardcoded FACEIT key (Bearer auth)
+- `main/config/fonts.ts`, `site.ts` – fonts and site config
+- `main/public/*.html` – static search / top20 pages; `main/public/src/*.js|css` – their JS (`searchLogic.js`, `version-config.js` version string) and styles
+- `main/public/images/` – logos (`S30`–`S58` season logos, etc.)
+- `main/styles/globals.css`, `main/types/index.ts` – global styles, shared TS types
+
+## Commands
+Run inside `main/` (repo root has no package.json):
+- `npm install`
+- `npm run dev` (next dev --turbopack)
+- `npm run build` (next build)
+- `npm start` (next start)
+- `npm run lint` (eslint --fix)
+- No test suite exists. `main/node_modules` is not installed in this checkout (needs `npm install` before building).
+
+## Rules
+- All app code lives under `main/`; root-level files are only docs/brain files.
+- TypeScript build errors are ignored by `next.config.js` (ignoreBuildErrors: true) — still keep types clean.
+- API keys are hardcoded in `main/config/api-keys.ts` and static `public/src` JS (known, do not leak/rotate casually).
+- Many components are `"use client"` and some mix direct DOM manipulation (`document.getElementById`, `createElement`) with React — preserve existing element ids/classes when editing.
+- Season assets are `images/S<n>logo.png`; current season constant `thisSeason = 58` in `CreateTeamProfile.tsx`; version strings are also in `public/src/version-config.js`.
+- Don't add new dependencies unless necessary; Tailwind v4 via `@tailwindcss/postcss`.
+
+## Recent changes
+(local model: append one line per completed task here)
+- Setup: created Brain.md, STATE.md, CLAUDE.md.
+- FACEIT login: origin-aware OAuth, plain white result page with FACEIT name + ESEA League check, wired login buttons.
+- FACEIT login: production diagnostics (status endpoint, white error pages, origin/timeout hardening).

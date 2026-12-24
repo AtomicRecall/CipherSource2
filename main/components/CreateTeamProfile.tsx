@@ -29,7 +29,7 @@ interface PlayerStats {
   latest_player_name: string;
   count: number;
 }
-let thisSeason = 57;
+let thisSeason = 58;
 const SEASON_LOGO_STANDARD = 30;
 const SEASON_LOGO_SMALL = 23;
 
@@ -1171,7 +1171,8 @@ export default function CreateTeamProfile() {
                   className="flex flex-row overflow-x-auto w-full max-w-[98rem]"
                   id="PoopEater"
                 >
-                  <Card className="flex-row gap-3 items-center border rounded-lg bg-cumground mt-1 mr-2 flex-shrink-0 min-w-max">
+                  <Card className="flex-row gap-3 items-center border rounded-lg bg-cumground mt-1 mr-2 flex-shrink-0 min-w-max"
+                        id="FartSniffer">
                     <Image
                       key={`Season ${58}Logo`}
                       alt={`FACEIT Logo`}
