@@ -1,3 +1,4 @@
+![ExamplePicture](example1.png)
 # Cipher Source 2 (CS2)
 
 Cipher Source 2 is a web application for viewing Counter-Strike 2 (CS2) team profiles, statistics, and match information using the FACEIT API. It allows users to search for teams by name, FACEIT URL, or team ID, and provides detailed insights into team performance, rosters, and league standings.
