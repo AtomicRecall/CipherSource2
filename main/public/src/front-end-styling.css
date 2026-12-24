@@ -727,6 +727,13 @@ h3{
   background: #444;
 }
 
+.sso-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .sso-meta {
   display: flex;
   flex-direction: column;
@@ -734,10 +741,15 @@ h3{
 }
 
 .sso-nickname {
-  font-size: 1.25rem;
+  font-size: 1.65rem;
   font-weight: bold;
   color: #fff;
   text-decoration: none;
+  line-height: 1.1;
+}
+
+.sso-nickname:visited {
+  color: #fff;
 }
 
 .sso-nickname:hover {

@@ -11,6 +11,7 @@ Current task: none.
 ## Done log
 (local model: append finished tasks)
 - SSO card: added two-week upcoming match calendar (`formatDateKey`/`renderMatchCalendar` in `main/public/src/faceit-auth.js`, rendered after `teamBlock`; `.sso-calendar*` styles in `main/public/src/front-end-styling.css`); build passes.
+- SSO card: flag beside bold larger nickname in `.sso-name-wrap` next to `.sso-nickname`, removed `Player ID` stat row (`main/public/src/faceit-auth.js`, `main/public/src/front-end-styling.css`); build passes.
 - Setup: created Brain.md, STATE.md, CLAUDE.md.
 - FACEIT login integration: white result page showing nickname + ESEA status.
 - FACEIT login production diagnostics for cipher.onl testing.

@@ -205,34 +205,33 @@ function renderLoggedIn(data) {
   }
 
   const meta = el("div", "sso-meta");
+  const nameWrap = el("div", "sso-name-wrap");
   if (player.nickname) {
-    const nameWrap = el("div", "sso-name-wrap");
-    const name = el("span", "sso-nickname");
-    name.textContent = player.nickname;
     if (player.faceit_url) {
-      const a = document.createElement("a");
+      const a = el("a", "sso-nickname");
       a.href = player.faceit_url;
       a.target = "_blank";
       a.rel = "noopener";
       a.textContent = player.nickname;
       nameWrap.appendChild(a);
     } else {
+      const name = el("span", "sso-nickname");
+      name.textContent = player.nickname;
       nameWrap.appendChild(name);
     }
-    meta.appendChild(nameWrap);
   }
   if (player.country) {
     const flag = el("span", "sso-flag");
     flag.textContent = countryCodeToFlag(player.country);
-    meta.appendChild(flag);
+    nameWrap.appendChild(flag);
+  }
+  if (nameWrap.childNodes.length > 0) {
+    meta.appendChild(nameWrap);
   }
   head.appendChild(avatarImg);
   head.appendChild(meta);
 
   const statRows = el("div", "sso-stats");
-  if (player.player_id) {
-    statRows.appendChild(statRow("Player ID", player.player_id));
-  }
   if (player.elo != null) {
     statRows.appendChild(statRow("ELO", player.elo));
   }
