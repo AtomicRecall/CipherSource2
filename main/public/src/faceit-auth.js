@@ -181,12 +181,10 @@ function renderLoggedIn(data) {
     const seasonNumber = data.esea && data.esea.season;
     if (seasonNumber != null) {
       const seasonBox = el("div", "sso-team-season");
-      const seasonLabel = el("span");
-      seasonLabel.textContent = "ESEA Season " + seasonNumber;
       const seasonLogo = el("img", "sso-season-logo");
       seasonLogo.src = "/images/S" + seasonNumber + "logo.png";
       seasonLogo.alt = "Season " + seasonNumber + " logo";
-      seasonBox.appendChild(seasonLabel);
+      seasonLogo.title = "ESEA Season " + seasonNumber;
       seasonBox.appendChild(seasonLogo);
       teamHead.appendChild(seasonBox);
     }
