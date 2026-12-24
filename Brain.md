@@ -8,7 +8,7 @@ Cipher Source 2 (CS2) is a Next.js (App Router, Next 16, React 19, TypeScript, T
 - `main/next.config.js` – `typescript.ignoreBuildErrors: true`, rewrites `/home`,`/search`,`/top20` → static HTML, redirects `/search/:input` → `/search?input=:input`
 - `main/app/page.tsx` – redirects `/` to `/home`
 - `main/app/[team_id]/page.tsx` – dynamic team route; match-ID-shaped ids redirect to `/search/<id>`; renders `<CreateTeamProfile/>` + `returnButton`
-- `main/app/api/auth/faceit/**` – Steam/FACEIT OAuth route handlers
+- `main/app/api/auth/faceit/**` – Steam/FACEIT OAuth route handlers (`logout/route.ts` clears `faceit_session` cookie)
 - `main/app/layout.tsx`, `error.tsx`, `providers.tsx` – root layout, error boundary, providers
 - `main/components/CreateTeamProfile.tsx` – large client component; fetches team profile, renders rosters/season tabs (also does direct DOM manipulation)
 - `main/components/CreateStatsPage.tsx`, `CreateBarGraph.tsx`, `CreateIcicleGraph.tsx` – stats and chart views
@@ -47,3 +47,4 @@ Run inside `main/` (repo root has no package.json):
 - FACEIT login: added `redirect_popup=true` to authorize URL params (FACEIT requires it to redirect the opened page).
 - SSO card: plan handed off to show logged-in player summary + ESEA team roster from `/api/auth/faceit/me`.
 - SSO card: implemented logged-in player + team/roster display (faceit-auth.ts getPlayerSummary/getTeamWithRoster, me route returns player+team, faceit-auth.js renders into #sso-profile, HTML + CSS container/styles).
+- SSO card: hide old login UI when logged in and add Log out button clearing `faceit_session` cookie (`logout/route.ts`, `faceit-auth.js` renderLoggedIn/renderLoggedOut/logoutFaceit, `front-end-styling.css` `.sso-logout-btn`).

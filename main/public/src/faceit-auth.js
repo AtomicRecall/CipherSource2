@@ -61,7 +61,13 @@ function renderLoggedIn(data) {
   if (overlay) overlay.classList.add("sso-logged-in");
 
   const title = document.getElementById("sso-title");
-  if (title) title.textContent = "Your FACEIT Account";
+  if (title) {
+    if (!title.dataset.origText) title.dataset.origText = title.textContent;
+    title.style.display = "none";
+  }
+
+  const faceitname = document.getElementById("faceitname");
+  if (faceitname) faceitname.style.display = "none";
 
   const loginLink = document.getElementById("faceitLoginLink");
   if (loginLink) loginLink.style.display = "none";
@@ -70,6 +76,9 @@ function renderLoggedIn(data) {
   if (desc) desc.style.display = "none";
   const remember = document.querySelector(".remember");
   if (remember) remember.style.display = "none";
+
+  const useSteam = document.getElementById("useSteam");
+  if (useSteam) useSteam.style.display = "none";
 
   profile.innerHTML = "";
   profile.style.display = "";
@@ -215,6 +224,68 @@ function renderLoggedIn(data) {
     const noTeam = el("div", "sso-no-team");
     noTeam.textContent = "No active ESEA League team found";
     profile.appendChild(noTeam);
+  }
+
+  const logoutBtn = document.getElementById("sso-logout-btn");
+  if (!logoutBtn) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "sso-logout-btn";
+    btn.className = "sso-logout-btn";
+    btn.textContent = "Log out";
+    btn.addEventListener("click", logoutFaceit);
+    profile.appendChild(btn);
+  } else {
+    logoutBtn.disabled = false;
+  }
+}
+
+function renderLoggedOut() {
+  const overlay = document.getElementById("sso-overlay");
+  if (overlay) overlay.classList.remove("sso-logged-in");
+
+  const profile = document.getElementById("sso-profile");
+  if (profile) {
+    profile.innerHTML = "";
+    profile.style.display = "none";
+  }
+
+  const title = document.getElementById("sso-title");
+  if (title) {
+    title.style.display = "";
+    if (title.dataset.origText) {
+      title.textContent = title.dataset.origText;
+      delete title.dataset.origText;
+    }
+  }
+
+  const faceitname = document.getElementById("faceitname");
+  if (faceitname) faceitname.style.display = "";
+
+  const desc = document.getElementById("sso-desc");
+  if (desc) desc.style.display = "";
+
+  const loginLink = document.getElementById("faceitLoginLink");
+  if (loginLink) loginLink.style.display = "inline-block";
+
+  const remember = document.querySelector(".remember");
+  if (remember) remember.style.display = "";
+
+  const useSteam = document.getElementById("useSteam");
+  if (useSteam) useSteam.style.display = "";
+}
+
+async function logoutFaceit() {
+  const btn = document.getElementById("sso-logout-btn");
+  if (btn) btn.disabled = true;
+  try {
+    await fetch("/api/auth/faceit/logout", {
+      method: "POST",
+      credentials: "same-origin",
+    });
+  } finally {
+    renderLoggedOut();
+    if (btn) btn.disabled = false;
   }
 }
 
