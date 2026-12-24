@@ -1,6 +1,7 @@
 function startFaceitLogin(e) {
   e.preventDefault();
-  window.location.href = "/api/auth/faceit";
+  const href = e.currentTarget && e.currentTarget.getAttribute && e.currentTarget.getAttribute("href");
+  window.location.href = href || "/api/auth/faceit";
 }
 
 function bindFaceitLogin(el) {
@@ -10,6 +11,11 @@ function bindFaceitLogin(el) {
 }
 
 function attachFaceitLogin() {
+  const link = document.getElementById("faceitLoginLink");
+  if (link) {
+    bindFaceitLogin(link);
+    return;
+  }
   bindFaceitLogin(document.getElementById("faceitLogin"));
   bindFaceitLogin(document.getElementById("faceit-sso"));
 }

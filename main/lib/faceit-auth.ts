@@ -127,3 +127,28 @@ export function escapeHtml(s: unknown): string {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
+
+export const FACEIT_CLIENT_ID = "fc47747f-a252-4e38-b3be-028626a8a06e";
+export const FACEIT_CLIENT_SECRET = "wIVJZ74QTGEPSvdvPkVWr0P0r4vj8t2zZdUzaUZg";
+export const FACEIT_AUTHORIZE_URL = "https://accounts.faceit.com/accounts";
+export const FACEIT_TOKEN_URL = "https://api.faceit.com/auth/v1/oauth/token";
+export const FACEIT_USERINFO_URL = "https://api.faceit.com/auth/v1/resources/userinfo";
+
+export function base64UrlEncode(data: ArrayBuffer | Uint8Array): string {
+  return Buffer.from(data as any).toString("base64url");
+}
+
+export async function createPkcePair(): Promise<{ verifier: string; challenge: string }> {
+  const verifier = base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge = base64UrlEncode(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  return { verifier, challenge };
+}
+
+export function createOAuthState(): string {
+  return base64UrlEncode(crypto.getRandomValues(new Uint8Array(16)));
+}
+
+export function readCookie(cookieHeader: string, name: string): string | null {
+  const m = cookieHeader.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]+)"));
+  return m ? decodeURIComponent(m[1]) : null;
+}

@@ -13,3 +13,4 @@ Current task: none.
 - Setup: created Brain.md, STATE.md, CLAUDE.md.
 - FACEIT login integration: white result page showing nickname + ESEA status.
 - FACEIT login production diagnostics for cipher.onl testing.
+- FACEIT login OAuth fix: correct authorize endpoint, PKCE/state, Basic token exchange, anchor login link.

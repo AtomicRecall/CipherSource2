@@ -1,41 +1,57 @@
-# PLAN: Production diagnostics & robustness for FACEIT OAuth callback on cipher.onl
+# PLAN: Fix FACEIT login (wrong authorize endpoint + token exchange/PKCE + clickable link)
 
 ## Goal
-Make the FACEIT login flow easy to verify on the live Vercel deployment (`https://cipher.onl`) and robust there: show readable plain-white diagnostic pages instead of silently redirecting on failures, harden origin/header detection and network timeouts, and add a no-secret `/api/auth/faceit/status` endpoint to confirm the computed redirect URI on production.
+Make "Log in with FACEIT" actually redirect to FACEIT's OAuth page and complete the code exchange. Root causes: the authorize URL `https://accounts.faceit.com/oauth/authorize` is not FACEIT's OAuth endpoint (FACEIT's OpenID config uses `https://accounts.faceit.com/accounts`, and its token endpoint only accepts HTTP Basic client auth + PKCE S256), and the login image had no native link fallback.
 
 ## Files
-- main/lib/faceit-auth.ts  (edit: origin parsing, timeout + team cap in `checkEseaLeague`)
-- main/app/api/auth/faceit/callback/route.ts  (edit: plain white diagnostic pages, status checks, `Cache-Control: no-store`)
-- main/app/api/auth/faceit/me/route.ts  (edit: `Cache-Control: no-store` on responses)
-- main/app/api/auth/faceit/status/route.ts  (create: JSON diagnostics, no secrets)
+- main/lib/faceit-auth.ts  (edit: export shared FACEIT OAuth constants + PKCE/state helpers)
+- main/app/api/auth/faceit/route.ts  (edit: redirect to `https://accounts.faceit.com/accounts` with PKCE+state, set short-lived HttpOnly cookies)
+- main/app/api/auth/faceit/callback/route.ts  (edit: verify state, send `code_verifier`, token exchange with Basic auth header, clear temp cookies, userinfo fallback for profile)
+- main/public/src/faceit-auth.js  (edit: bind click on the new link element)
+- main/public/home.html, main/public/search.html, main/public/top20.html  (edit: wrap the `#faceitLogin` image in an `<a id="faceitLoginLink" href="/api/auth/faceit">`)
 - Brain.md  (edit: append one line under `## Recent changes`)
 - STATE.md  (edit: append one line under `## Done log`)
 
 ## Steps
-1. In `main/lib/faceit-auth.ts`, update `getRequestOrigin(req)`:
-   - Read `x-forwarded-proto` and `x-forwarded-host`; if present, take the **first** comma-separated token of each, `.trim()` it, lowercase the host, and require both non-empty. Fall back to `host` header with proto defaulting to `"https"` only when `x-forwarded-proto` is present or `new URL(req.url).origin`. Simplest correct rule: if `x-forwarded-host` (first token) exists, use `${protoFirst || "https"}://${hostFirst}`; else return `new URL(req.url).origin`. Trim/normalize `${proto}://${host}` with `new URL(...)` `.origin` so no trailing slash/duplicates.
-2. In `main/lib/faceit-auth.ts`, harden `checkEseaLeague`:
-   - Define `const MAX_TEAMS = 25; const TEAM_TIMEOUT_MS = 5000;`
-   - Add `AbortSignal.timeout(TEAM_TIMEOUT_MS)` as `signal` to both the `/players/{id}/teams` fetch and the `TeamLeagueProxy` fetch.
-   - Slice teams to `teams.slice(0, MAX_TEAMS)` and report `teamsChecked` accordingly.
-   - Keep function signature and `EseaResult` shape unchanged.
+1. In `main/lib/faceit-auth.ts`, add and export:
+   - `export const FACEIT_CLIENT_ID = "fc47747f-a252-4e38-b3be-028626a8a06e";`
+   - `export const FACEIT_CLIENT_SECRET = "wIVJZ74QTGEPSvdvPkVWr0P0r4vj8t2zZdUzaUZg";` (move the literal here from the callback route, do not change its value)
+   - `export const FACEIT_AUTHORIZE_URL = "https://accounts.faceit.com/accounts";`
+   - `export const FACEIT_TOKEN_URL = "https://api.faceit.com/auth/v1/oauth/token";`
+   - `export const FACEIT_USERINFO_URL = "https://api.faceit.com/auth/v1/resources/userinfo";`
+   - `export function base64UrlEncode(data: ArrayBuffer | Uint8Array): string` -> `Buffer.from(data as any).toString("base64url")`.
+   - `export async function createPkcePair(): Promise<{ verifier: string; challenge: string }>`: `verifier = base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)))`; `challenge = base64UrlEncode(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)))`.
+   - `export function createOAuthState(): string` -> `base64UrlEncode(crypto.getRandomValues(new Uint8Array(16)))`.
+   - `export function readCookie(cookieHeader: string, name: string): string | null` using `new RegExp("(?:^|;\\s*)" + name + "=([^;]+)")` and `decodeURIComponent(m[1])`.
+2. Rewrite `main/app/api/auth/faceit/route.ts` `GET` as async:
+   - Import `getRedirectUri, getRequestOrigin, createPkcePair, createOAuthState, FACEIT_CLIENT_ID, FACEIT_AUTHORIZE_URL` from `../../../../lib/faceit-auth`.
+   - Build `params = new URLSearchParams({ response_type: "code", client_id: FACEIT_CLIENT_ID, redirect_uri: getRedirectUri(req), scope: "openid profile", state, code_challenge: challenge, code_challenge_method: "S256" })`. Do NOT include `redirect_popup`.
+   - `secure = getRequestOrigin(req).startsWith("https://") ? "; Secure" : ""`.
+   - Return `new Response(null, { status: 302, headers })` where `headers` has `Location: `${FACEIT_AUTHORIZE_URL}?${params.toString()}``, `Cache-Control: no-store`, and two `Set-Cookie` entries appended: `faceit_oauth_state=${state}; Path=/api/auth/faceit; HttpOnly; SameSite=Lax; Max-Age=600${secure}` and `faceit_pkce_verifier=${verifier}; Path=/api/auth/faceit; HttpOnly; SameSite=Lax; Max-Age=600${secure}`.
 3. In `main/app/api/auth/faceit/callback/route.ts`:
-   - Add a local helper `function htmlPage(title: string, lines: string[])` that returns a plain white HTML response: `<!DOCTYPE html>` + `<meta charset="utf-8">` + `<title>${escapeHtml(title)}</title>` + `<body style="background-color:#ffffff;color:#000000">` + `<h1>${escapeHtml(title)}</h1>` + one `<p>${line}</p>` per line (caller passes already-escaped/safe HTML) + `<p><a href="${origin}/home">Back to home</a></p>`, headers `Content-Type: text/html; charset=utf-8` and `Cache-Control: no-store`.
-   - Missing `code` or present `error`: return `htmlPage("FACEIT Login Failed", ["No authorization code was returned.", "FACEIT error: <strong>" + escapeHtml(error || "none") + "</strong>", "Redirect URI used: <strong>" + escapeHtml(redirectUri) + "</strong>"])` (same plain white screen, no redirect). Build `redirectUri = getRedirectUri(req)` once at top and reuse.
-   - Token exchange: after `const tokenRes = await fetch(...)`, read `const tokenText = await tokenRes.text()` then try `JSON.parse` (fallback `{}`) so non-JSON responses don't crash. If `!tokenData.access_token`, return `htmlPage("FACEIT Login Failed", ["Token exchange did not return an access token.", "Token endpoint HTTP status: <strong>" + tokenRes.status + "</strong>", "FACEIT error: <strong>" + escapeHtml(tokenData.error || "none") + "</strong> " + escapeHtml(tokenData.error_description || ""), "Redirect URI used: <strong>" + escapeHtml(redirectUri) + "</strong>"])`.
-   - Profile fetch: if `!profileRes.ok`, return `htmlPage("FACEIT Login Failed", ["Could not fetch FACEIT profile.", "Profile endpoint HTTP status: <strong>" + profileRes.status + "</strong>"])`.
-   - Success page content (keep plain white, no CSS files): `FACEIT name`, `FACEIT player id`, `Plays in ESEA League` Yes/No, ESEA note + team if any, `ESEA season checked: ${ESEA_CURRENT_SEASON}`, `Teams checked: ${esea.teamsChecked}`, `Redirect URI used: ${escapeHtml(redirectUri)}`, `Detected origin: ${escapeHtml(origin)}`, and the `Back to home` link. Keep the existing `Set-Cookie` header unchanged (HttpOnly, SameSite=Lax, Max-Age, Secure only on https).
-   - Catch block: use `htmlPage("FACEIT Login Error", [escapeHtml(err.message or String(err)), "Origin: " + escapeHtml(origin), "Redirect URI used: " + escapeHtml(redirectUri)])`.
-4. In `main/app/api/auth/faceit/me/route.ts`: add `"Cache-Control": "no-store"` to the headers of all four responses (three 401 responses and the 200 JSON response).
-5. Create `main/app/api/auth/faceit/status/route.ts`: `GET(req: Request)` returning `new Response(JSON.stringify({...}, null, 2), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } })` with fields: `origin: getRequestOrigin(req)`, `redirectUri: getRedirectUri(req)`, `envRedirectUri: Boolean(process.env.FACEIT_REDIRECT_URI)`, `headers: { host: req.headers.get("host"), xForwardedHost: req.headers.get("x-forwarded-host"), xForwardedProto: req.headers.get("x-forwarded-proto"), forwarded: req.headers.get("forwarded") }`, `vercel: process.env.VERCEL === "1"`, `eseaSeason: ESEA_CURRENT_SEASON`, `requestUrl: req.url`. Import helpers from `../../../../../lib/faceit-auth`. Must not include client secret, API key, or tokens.
-6. In `Brain.md`, append under `## Recent changes`: `- FACEIT login: production diagnostics (status endpoint, white error pages, origin/timeout hardening).` and in `STATE.md` under `## Done log`: `- FACEIT login production diagnostics for cipher.onl testing.`. Leave the `Current task:` line in STATE.md untouched.
+   - Import the new constants/helpers from `../../../../../lib/faceit-auth` (drop the inline `client_id`/`client_secret` literals).
+   - Read `cookieHeader = req.headers.get("cookie") || ""`, `stateParam = url.searchParams.get("state")`, `stateCookie = readCookie(cookieHeader, "faceit_oauth_state")`, `codeVerifier = readCookie(cookieHeader, "faceit_pkce_verifier")`.
+   - Update `htmlPage(title, lines, cookies: string[] = [])` to build a `Headers` object (`Content-Type: text/html; charset=utf-8`, `Cache-Control: no-store`) and `headers.append("Set-Cookie", c)` for each cookie.
+   - Define `clearOAuthCookies(origin: string): string[]` returning the two `faceit_oauth_state`/`faceit_pkce_verifier` cookies with `Path=/api/auth/faceit; HttpOnly; SameSite=Lax; Max-Age=0` plus `; Secure` when `origin` starts with `https://`.
+   - After the existing `error || !code` check (pass `clearOAuthCookies(origin)` to that `htmlPage` too), verify state: if `!stateCookie || !stateParam || stateCookie !== stateParam`, return `htmlPage("FACEIT Login Failed", ["Login session expired or the OAuth state did not match.", `Redirect URI used: <strong>${escapeHtml(redirectUri)}</strong>`], clearOAuthCookies(origin))`.
+   - Token exchange: `fetch(FACEIT_TOKEN_URL, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Authorization: `Basic ${Buffer.from(`${FACEIT_CLIENT_ID}:${FACEIT_CLIENT_SECRET}`).toString("base64")}` }, body })` where `body = new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: redirectUri, client_id: FACEIT_CLIENT_ID })` plus `body.set("code_verifier", codeVerifier)` when `codeVerifier` is present. Remove `client_secret` from the body.
+   - Pass `clearOAuthCookies(origin)` to every failure `htmlPage` from here on (token, profile, catch).
+   - Profile: keep the existing `/players/me` fetch; if `!profileRes.ok` OR the resulting `profile` has no `player_id`, fetch `FACEIT_USERINFO_URL` with the same `Authorization: Bearer ${tokenData.access_token}` header; if that fails return a failure `htmlPage`; otherwise build `profile = { ...info, player_id: info.player_id || info.guid || info.sub || null, nickname: info.nickname || info.name || info.preferred_username || null }`. Keep the rest of the success page and `checkEseaLeague(profile)` unchanged.
+   - Success response: pass `[sessionCookie, ...clearOAuthCookies(origin)]` to the success page response instead of the single `Set-Cookie` object (keep the same `faceit_session` cookie value, attributes, and Max-Age).
+4. Replace `main/public/src/faceit-auth.js` with:
+   - `startFaceitLogin(e)`: `e.preventDefault(); const href = e.currentTarget && e.currentTarget.getAttribute && e.currentTarget.getAttribute("href"); window.location.href = href || "/api/auth/faceit";`
+   - `bindFaceitLogin(el)`: same one-time guard using `el.dataset.faceitAuthBound === "true"`, add the click listener.
+   - `attachFaceitLogin()`: if `document.getElementById("faceitLoginLink")` exists bind only that and return; otherwise bind `#faceitLogin` and `#faceit-sso`.
+   - Keep the immediate call + `DOMContentLoaded` listener.
+5. In `main/public/home.html`, `main/public/search.html`, and `main/public/top20.html`, replace the login image line `<image class="faceit-sso" id="faceitLogin" src="images/LOGINWITHFACEIT.png" ></image>` with `<a id="faceitLoginLink" href="/api/auth/faceit" style="display:inline-block"><image class="faceit-sso" id="faceitLogin" src="images/LOGINWITHFACEIT.png" ></image></a>` (keep the `id="faceitLogin"` on the image; keep the surrounding overlay markup unchanged).
+6. In `Brain.md`, append under `## Recent changes`: `- FACEIT login: fixed authorize URL (accounts.faceit.com/accounts), PKCE S256 + state cookies, Basic-auth token exchange, link fallback on login button.` and in `STATE.md` under `## Done log`: `- FACEIT login OAuth fix: correct authorize endpoint, PKCE/state, Basic token exchange, anchor login link.` Leave the `Current task:` line in STATE.md untouched.
 
 ## Constraints
-- Do not touch `main/components/CreateTeamProfile.tsx`, `main/config/api-keys.ts`, FACEIT client id/secret, or existing routes/paths.
-- Never include `client_secret`, the FACEIT API key, or access tokens in any HTML/JSON response (status endpoint is public).
-- Post-login/error pages: no stylesheets or external CSS, only inline `style="background-color:#ffffff;color:#000000"` on `<body>`, plain HTML. Escape all dynamic values with `escapeHtml`.
-- No new npm dependencies. Keep TypeScript types clean (build ignores TS errors but keep it valid).
-- Keep existing cookie name `faceit_session` and behavior.
+- Do not touch the values of `FACEIT_CLIENT_ID` / `FACEIT_CLIENT_SECRET`, `main/config/api-keys.ts`, `main/components/CreateTeamProfile.tsx`, `next.config.js`, or `main/public/src/RAMENISSTUPID.js` / `RAMENISEVENMORESTUPID.js`.
+- Never include the client secret, tokens, or API keys in any HTML/JSON response (error pages show only status codes, error codes, and the redirect URI).
+- Keep post-login pages plain white HTML with escaped values; no external stylesheets; no new npm dependencies.
+- Keep TypeScript valid (avoid `any`-only math pitfalls: `Buffer.from(data as any)` is fine).
+- Remember: Next.js route handlers on Windows still need `cd main` before `npm run build`.
 
 ## Acceptance check
 `cd main && npm run build`

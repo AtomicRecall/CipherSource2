@@ -4,6 +4,11 @@ import {
   checkEseaLeague,
   escapeHtml,
   ESEA_CURRENT_SEASON,
+  FACEIT_CLIENT_ID,
+  FACEIT_CLIENT_SECRET,
+  FACEIT_TOKEN_URL,
+  FACEIT_USERINFO_URL,
+  readCookie,
 } from "../../../../../lib/faceit-auth";
 
 export async function GET(req: Request) {
@@ -13,8 +18,12 @@ export async function GET(req: Request) {
   const error = url.searchParams.get("error");
   const origin = getRequestOrigin(req);
   const redirectUri = getRedirectUri(req);
+  const cookieHeader = req.headers.get("cookie") || "";
+  const stateParam = url.searchParams.get("state");
+  const stateCookie = readCookie(cookieHeader, "faceit_oauth_state");
+  const codeVerifier = readCookie(cookieHeader, "faceit_pkce_verifier");
 
-  function htmlPage(title: string, lines: string[]) {
+  function htmlPage(title: string, lines: string[], cookies: string[] = []) {
     const bodyLines = lines.map((line) => `<p>${line}</p>`).join("");
     const html = `<!DOCTYPE html>
 <html lang="en">
@@ -28,13 +37,22 @@ export async function GET(req: Request) {
   <p><a href="${origin}/home">Back to home</a></p>
 </body>
 </html>`;
-    return new Response(html, {
-      status: 200,
-      headers: {
-        "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "no-store",
-      },
+    const headers = new Headers({
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
     });
+    for (const c of cookies) {
+      headers.append("Set-Cookie", c);
+    }
+    return new Response(html, { status: 200, headers });
+  }
+
+  function clearOAuthCookies(origin: string): string[] {
+    const secure = origin.startsWith("https://") ? "; Secure" : "";
+    return [
+      `faceit_oauth_state=; Path=/api/auth/faceit; HttpOnly; SameSite=Lax; Max-Age=0${secure}`,
+      `faceit_pkce_verifier=; Path=/api/auth/faceit; HttpOnly; SameSite=Lax; Max-Age=0${secure}`,
+    ];
   }
 
   if (error || !code) {
@@ -42,27 +60,36 @@ export async function GET(req: Request) {
       "No authorization code was returned.",
       `FACEIT error: <strong>${escapeHtml(error || "none")}</strong>`,
       `Redirect URI used: <strong>${escapeHtml(redirectUri)}</strong>`,
-    ]);
+    ], clearOAuthCookies(origin));
+  }
+
+  if (!stateCookie || !stateParam || stateCookie !== stateParam) {
+    return htmlPage("FACEIT Login Failed", [
+      "Login session expired or the OAuth state did not match.",
+      `Redirect URI used: <strong>${escapeHtml(redirectUri)}</strong>`,
+    ], clearOAuthCookies(origin));
   }
 
   try {
-    // Exchange code → token
-    const tokenRes = await fetch(
-      "https://api.faceit.com/auth/v1/oauth/token",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: new URLSearchParams({
-          grant_type: "authorization_code",
-          code,
-          client_id: "fc47747f-a252-4e38-b3be-028626a8a06e",
-          client_secret: "wIVJZ74QTGEPSvdvPkVWr0P0r4vj8t2zZdUzaUZg",
-          redirect_uri: redirectUri,
-        }),
-      }
-    );
+    // Exchange code → token (HTTP Basic client auth + PKCE)
+    const body = new URLSearchParams({
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: redirectUri,
+      client_id: FACEIT_CLIENT_ID,
+    });
+    if (codeVerifier) {
+      body.set("code_verifier", codeVerifier);
+    }
+
+    const tokenRes = await fetch(FACEIT_TOKEN_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Authorization: `Basic ${Buffer.from(`${FACEIT_CLIENT_ID}:${FACEIT_CLIENT_SECRET}`).toString("base64")}`,
+      },
+      body,
+    });
 
     const tokenText = await tokenRes.text();
     let tokenData: any = {};
@@ -78,32 +105,49 @@ export async function GET(req: Request) {
         `Token endpoint HTTP status: <strong>${tokenRes.status}</strong>`,
         `FACEIT error: <strong>${escapeHtml(tokenData.error || "none")}</strong> ${escapeHtml(tokenData.error_description || "")}`,
         `Redirect URI used: <strong>${escapeHtml(redirectUri)}</strong>`,
-      ]);
+      ], clearOAuthCookies(origin));
     }
 
     // Fetch FACEIT profile
-    const profileRes = await fetch(
+    let profile = await fetch(
       "https://open.faceit.com/data/v4/players/me",
       {
         headers: {
           Authorization: `Bearer ${tokenData.access_token}`,
         },
       }
-    );
+    ).then(async (profileRes) => {
+      if (!profileRes.ok) return null;
+      const p = await profileRes.json();
+      if (p && p.player_id) return p;
+      return null;
+    });
 
-    if (!profileRes.ok) {
-      return htmlPage("FACEIT Login Failed", [
-        "Could not fetch FACEIT profile.",
-        `Profile endpoint HTTP status: <strong>${profileRes.status}</strong>`,
-      ]);
+    if (!profile) {
+      const infoRes = await fetch(FACEIT_USERINFO_URL, {
+        headers: {
+          Authorization: `Bearer ${tokenData.access_token}`,
+        },
+      });
+      if (!infoRes.ok) {
+        return htmlPage("FACEIT Login Failed", [
+          "Could not fetch FACEIT profile.",
+          `Profile endpoint HTTP status: <strong>${infoRes.status}</strong>`,
+          `Redirect URI used: <strong>${escapeHtml(redirectUri)}</strong>`,
+        ], clearOAuthCookies(origin));
+      }
+      const info = await infoRes.json();
+      profile = {
+        ...info,
+        player_id: info.player_id || info.guid || info.sub || null,
+        nickname: info.nickname || info.name || info.preferred_username || null,
+      };
     }
-
-    const profile = await profileRes.json();
 
     const esea = await checkEseaLeague(profile);
 
     const isSecure = origin.startsWith("https://");
-    const cookie = `faceit_session=${encodeURIComponent(
+    const sessionCookie = `faceit_session=${encodeURIComponent(
       JSON.stringify(profile)
     )}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${
       isSecure ? "; Secure" : ""
@@ -131,14 +175,15 @@ export async function GET(req: Request) {
 </body>
 </html>`;
 
-    return new Response(html, {
-      status: 200,
-      headers: {
-        "Content-Type": "text/html; charset=utf-8",
-        "Set-Cookie": cookie,
-        "Cache-Control": "no-store",
-      },
+    const successHeaders = new Headers({
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
     });
+    successHeaders.append("Set-Cookie", sessionCookie);
+    for (const c of clearOAuthCookies(origin)) {
+      successHeaders.append("Set-Cookie", c);
+    }
+    return new Response(html, { status: 200, headers: successHeaders });
   } catch (err) {
     const errorHtml = `<!DOCTYPE html>
 <html lang="en">
