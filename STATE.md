@@ -21,3 +21,4 @@ Current task: none.
 - SSO team block: `.sso-team` becomes `<details>`/`<summary>` dropdown with season label + `S<N>logo.png` logo in header; done; build passes.
 - SSO card: loading state ("Loading your account..." + spinner) while `/api/auth/faceit/me` pending; login UI restored on miss/failure; done; build passes.
 - "Remember me" cookie lifetime: `startFaceitLogin` appends `?remember=` flag; `/api/auth/faceit` sets `faceit_remember` cookie; callback reads `faceit_remember` to set `faceit_session` Max-Age (30 days vs session); logout clears it; done; build passes.
+- ESEA Season 60: `ESEA_CURRENT_SEASON` → 60 in `main/lib/faceit-auth.ts`, me route fallback, and `CreateTeamProfile.tsx` (`thisSeason`); team page auto-selects newest season ≤ 60 with standings; build passes.

@@ -1,6 +1,6 @@
 import { getFaceitHeaders } from "../config/api-keys";
 
-export const ESEA_CURRENT_SEASON = 58;
+export const ESEA_CURRENT_SEASON = 60;
 const MAX_TEAMS = 25;
 const TEAM_TIMEOUT_MS = 5000;
 

@@ -29,7 +29,7 @@ interface PlayerStats {
   latest_player_name: string;
   count: number;
 }
-let thisSeason = 58;
+let thisSeason = 60;
 const SEASON_LOGO_STANDARD = 30;
 const SEASON_LOGO_SMALL = 23;
 
@@ -357,24 +357,24 @@ export default function CreateTeamProfile() {
         return false;
       };
 
-      // Try configured thisSeason first; if it has no results, fall back to thisSeason - 1
-      const primary = Number(thisSeason);
-      console.log("THIS IS THE DATA :) = ",data);
-      const seasonObj = data.leagues[0].league_seasons_info.find(
-        (s: any) => Number(s.season_number) === Number(primary),
-      );
-
-      if (
-        !trySelectSeasonAndDivision(
-          primary,
-          seasonObj.season_standings[0][0].division_name,
+      // Pick the newest season (up to thisSeason) that has standings
+      const seasonObj = data.leagues[0].league_seasons_info
+        .filter(
+          (s: any) =>
+            Number(s.season_number) <= thisSeason && s.season_standings?.[0]?.[0],
         )
-      ) {
-        // Try previous season as fallback
-        trySelectSeasonAndDivision(
-          primary,
-          seasonObj.season_standings[0][1].division_name,
-        );
+        .sort((a: any, b: any) => Number(b.season_number) - Number(a.season_number))[0];
+
+      if (seasonObj) {
+        const primary = Number(seasonObj.season_number);
+        const standings = seasonObj.season_standings[0];
+
+        if (
+          !trySelectSeasonAndDivision(primary, standings[0].division_name) &&
+          standings[1]
+        ) {
+          trySelectSeasonAndDivision(primary, standings[1].division_name);
+        }
       }
     }
   }, [data, selectedKeys.size]);

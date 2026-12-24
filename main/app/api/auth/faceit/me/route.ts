@@ -1,4 +1,9 @@
-import { checkEseaLeague, getPlayerSummary, getTeamWithRoster } from "../../../../../lib/faceit-auth";
+import {
+  checkEseaLeague,
+  ESEA_CURRENT_SEASON,
+  getPlayerSummary,
+  getTeamWithRoster,
+} from "../../../../../lib/faceit-auth";
 import { getFaceitHeaders } from "../../../../../config/api-keys";
 
 export async function GET(req: Request) {
@@ -40,7 +45,7 @@ export async function GET(req: Request) {
   } catch {
     esea = {
       playing: false,
-      season: 58,
+      season: ESEA_CURRENT_SEASON,
       teamName: null,
       teamsChecked: 0,
       note: "esea check unavailable",
