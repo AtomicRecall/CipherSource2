@@ -158,8 +158,8 @@ function renderLoggedIn(data) {
   profile.appendChild(statRows);
 
   if (team) {
-    const teamBlock = el("div", "sso-team");
-    const teamHead = el("div", "sso-team-head");
+    const teamBlock = el("details", "sso-team");
+    const teamHead = el("summary", "sso-team-head");
     const teamAvatar = el("img", "sso-team-avatar");
     if (team.avatar) {
       teamAvatar.src = team.avatar;
@@ -175,6 +175,19 @@ function renderLoggedIn(data) {
     teamName.textContent = team.name || "ESEA Team";
     teamHead.appendChild(teamAvatar);
     teamHead.appendChild(teamName);
+
+    const seasonNumber = data.esea && data.esea.season;
+    if (seasonNumber != null) {
+      const seasonBox = el("div", "sso-team-season");
+      const seasonLabel = el("span");
+      seasonLabel.textContent = "ESEA Season " + seasonNumber;
+      const seasonLogo = el("img", "sso-season-logo");
+      seasonLogo.src = "/images/S" + seasonNumber + "logo.png";
+      seasonLogo.alt = "Season " + seasonNumber + " logo";
+      seasonBox.appendChild(seasonLabel);
+      seasonBox.appendChild(seasonLogo);
+      teamHead.appendChild(seasonBox);
+    }
 
     const roster = el("div", "sso-roster");
     const rosterTitle = el("div", "sso-roster-title");

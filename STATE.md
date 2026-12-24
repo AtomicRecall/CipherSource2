@@ -18,3 +18,4 @@ Current task: none.
 - SSO card: hide old login UI when logged in + Log out button clearing `faceit_session` cookie (done; build passes).
 - SSO card fix: avatar, country flags, real ELO, logout button width (done; build passes).
 - SSO card: level badges for player + roster members, roster ELO, removed ESEA box/Region row, logout btn narrower + drop shadow (done; build passes).
+- SSO team block: `.sso-team` becomes `<details>`/`<summary>` dropdown with season label + `S<N>logo.png` logo in header; done; build passes.

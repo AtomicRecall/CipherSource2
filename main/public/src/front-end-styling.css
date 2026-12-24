@@ -939,3 +939,38 @@ h3{
   color: #ddd;
   white-space: nowrap;
 }
+
+.sso-team > summary {
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  margin-bottom: 0;
+}
+.sso-team > summary::-webkit-details-marker {
+  display: none;
+}
+.sso-team > summary::after {
+  content: "\25BC";
+  font-size: 0.7rem;
+  color: #FF6900;
+  transition: transform 0.2s;
+}
+.sso-team[open] > summary {
+  margin-bottom: 8px;
+}
+.sso-team[open] > summary::after {
+  transform: rotate(180deg);
+}
+.sso-team-season {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: #bbb;
+  white-space: nowrap;
+}
+.sso-season-logo {
+  width: 30px;
+  height: auto;
+}
