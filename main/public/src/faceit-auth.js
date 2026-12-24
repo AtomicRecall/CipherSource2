@@ -173,7 +173,17 @@ function renderLoggedIn(data) {
       teamAvatar.style.borderRadius = "50%";
       teamAvatar.style.background = "#444";
     }
-    const teamName = el("div", "sso-team-name");
+    const teamId = team.team_id || (data.esea && data.esea.teamId);
+    let teamName;
+    if (teamId) {
+      teamName = el("a", "sso-team-name");
+      teamName.href = "/" + encodeURIComponent(teamId);
+      teamName.addEventListener("click", function (e) {
+        e.stopPropagation();
+      });
+    } else {
+      teamName = el("div", "sso-team-name");
+    }
     teamName.textContent = team.name || "ESEA Team";
     teamHead.appendChild(teamAvatar);
     teamHead.appendChild(teamName);
