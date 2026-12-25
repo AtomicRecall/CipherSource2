@@ -978,44 +978,6 @@ export default function CreateTeamProfile() {
                                                 </div>
                        </div>
                     )}
-                     <div className="mt-2 flex-1 rounded-lg border bg-cumground p-3 text-white">
-                       <p className="text-lg font-semibold mb-2">Team Info</p>
-                       <div className="text-sm space-y-1 break-words">
-                         <p>Team: {data.teamdata?.name ?? "Unknown"}</p>
-                         <p>Team ID: {data.teamdata?.team_id ?? user}</p>
-                         <p>Game: {data.teamdata?.game ?? "CS2"}</p>
-                         <p>
-                           Active roster:{" "}
-                           {data.leagues?.[0]?.active_members?.length ?? 0}
-                         </p>
-                         <p>
-                           ESEA seasons on record:{" "}
-                           {data.leagues?.[0]?.league_seasons_info?.length ?? 0}
-                         </p>
-                         <p>Auto-selected season: S{thisSeason}</p>
-                       </div>
-                       <p className="text-lg font-semibold mt-4 mb-2">
-                         Season Search
-                       </p>
-                       <div className="text-sm space-y-1 max-h-96 overflow-y-auto">
-                         {seasonSearchInfo.length === 0 ? (
-                           <p className="text-zinc-400">
-                             No season search information yet.
-                           </p>
-                         ) : (
-                           seasonSearchInfo.map((item, index) => (
-                             <p
-                               key={`${item.season}-${index}`}
-                               className={
-                                 item.ok ? "text-green-400" : "text-zinc-400"
-                               }
-                             >
-                               {item.detail}
-                             </p>
-                           ))
-                         )}
-                       </div>
-                     </div>
                    </div>
                                         );
                                       })}
@@ -1513,6 +1475,44 @@ export default function CreateTeamProfile() {
                         })}
                       </div>
                     )}
+                      <div className="mt-2 flex-1 rounded-lg border bg-cumground p-3 text-white">
+                        <p className="text-lg font-semibold mb-2">Team Info</p>
+                        <div className="text-sm space-y-1 break-words">
+                          <p>Team: {data.teamdata?.name ?? "Unknown"}</p>
+                          <p>Team ID: {data.teamdata?.team_id ?? user}</p>
+                          <p>Game: {data.teamdata?.game ?? "CS2"}</p>
+                          <p>
+                            Active roster:{" "}
+                            {data.leagues?.[0]?.active_members?.length ?? 0}
+                          </p>
+                          <p>
+                            ESEA seasons on record:{" "}
+                            {data.leagues?.[0]?.league_seasons_info?.length ?? 0}
+                          </p>
+                          <p>Auto-selected season: S{thisSeason}</p>
+                        </div>
+                        <p className="text-lg font-semibold mt-4 mb-2">
+                          Season Search
+                        </p>
+                        <div className="text-sm space-y-1 max-h-96 overflow-y-auto">
+                          {seasonSearchInfo.length === 0 ? (
+                            <p className="text-zinc-400">
+                              No season search information yet.
+                            </p>
+                          ) : (
+                            seasonSearchInfo.map((item, index) => (
+                              <p
+                                key={`${item.season}-${index}}`}
+                                className={
+                                  item.ok ? "text-green-400" : "text-zinc-400"
+                                }
+                              >
+                                {item.detail}
+                              </p>
+                            ))
+                          )}
+                        </div>
+                      </div>
                   </div>
                 </>
               )}
