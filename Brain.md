@@ -41,6 +41,7 @@ Run inside `main/` (repo root has no package.json):
 ## Recent changes
 (local model: append one line per completed task here)
 - Empty-season roster fallback: added `useDefaultRoster` state to `main/components/CreateTeamProfile.tsx`; when a season's `PlayedPlayers` is empty, skip `addRosterForSeason` and keep the default `#FartSniffer` FACEIT roster card permanently expanded (hover/toggle/chevron disabled) instead of rendering an empty season roster card; build passes.
+- Stretched team info column with season search log: first column inside `mt-2 flex` now uses `w-70 flex-shrink-0 flex flex-col self-stretch`; added `seasonSearchInfo` state; auto-select effect logs each checked season/division (finished match found vs none) plus skipped seasons and the season-60 fallback; new `Team Info` / `Season Search` panel (`flex-1 rounded-lg border bg-cumground`) appended to the first column showing team details and the search diagnostics; build passes.
 - `thisSeason` auto-select by played matches: `teamPlayedMatchInSeason` helper added to `main/components/FetchVetoInformation.js`; `CreateTeamProfile.tsx` default `thisSeason` set to 60 and auto-select effect now scans seasons descending from 60 for finished non-bye matches, selecting the first with matches or falling back to season 60 standings.
 - Added `main/public/images/S60logo.png` (round "60" badge cropped from the user's Season 60 banner).
 - Setup: created Brain.md, STATE.md, CLAUDE.md.

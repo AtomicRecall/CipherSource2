@@ -243,6 +243,7 @@ export default function CreateTeamProfile() {
   const [isRosterHovered, setIsRosterHovered] = useState(false);
   const [isRosterPinned, setIsRosterPinned] = useState(false);
   const [hoverBlocked, setHoverBlocked] = useState(false);
+  const [seasonSearchInfo, setSeasonSearchInfo] = useState<{ season: string; detail: string; ok: boolean }[]>([]);
   const [useDefaultRoster, setUseDefaultRoster] = useState(false);
   const isRosterOpen =
     useDefaultRoster || !hasLoadedSeason || isRosterPinned || isRosterHovered;
@@ -348,6 +349,7 @@ export default function CreateTeamProfile() {
     }
 
     let cancelled = false;
+    setSeasonSearchInfo([]);
 
     // Helper to attempt selecting a season by number
     const trySelectSeasonAndDivision = (
@@ -388,6 +390,7 @@ export default function CreateTeamProfile() {
 
       let foundSeason: any = null;
       let foundDivision: string | null = null;
+      const searchLog: { season: string; detail: string; ok: boolean }[] = [];
 
       for (const season of seasons) {
         const seenDivisions = new Set<string>();
@@ -401,6 +404,13 @@ export default function CreateTeamProfile() {
               data.teamdata?.team_id,
             );
             if (cancelled) return;
+            searchLog.push({
+              season: String(season.season_number),
+              detail: played
+                ? `S${season.season_number} ${division.division_name} - finished match found, selected`
+                : `S${season.season_number} ${division.division_name} - no finished matches played`,
+              ok: played,
+            });
             if (played) {
               foundSeason = season;
               foundDivision = division.division_name;
@@ -413,6 +423,30 @@ export default function CreateTeamProfile() {
         if (foundSeason) break;
       }
 
+      for (const s of data.leagues[0].league_seasons_info) {
+        if (
+          Number(s.season_number) <= 60 &&
+          !seasons.some(
+            (x: any) => Number(x.season_number) === Number(s.season_number),
+          )
+        ) {
+          searchLog.push({
+            season: String(s.season_number),
+            detail: `S${s.season_number} - skipped, no standings/divisions listed`,
+            ok: false,
+          });
+        }
+      }
+
+      if (!foundSeason) {
+        searchLog.push({
+          season: "60",
+          detail: "No season with finished matches found - defaulted to season 60",
+          ok: false,
+        });
+      }
+
+      setSeasonSearchInfo(searchLog);
       if (foundSeason) {
         thisSeason = Number(foundSeason.season_number);
         trySelectSeasonAndDivision(
@@ -942,9 +976,47 @@ export default function CreateTeamProfile() {
                                                     />
                                                   </svg>
                                                 </div>
-                                              </div>
-                                            )}
-                                          </div>
+                       </div>
+                    )}
+                     <div className="mt-2 flex-1 rounded-lg border bg-cumground p-3 text-white">
+                       <p className="text-lg font-semibold mb-2">Team Info</p>
+                       <div className="text-sm space-y-1 break-words">
+                         <p>Team: {data.teamdata?.name ?? "Unknown"}</p>
+                         <p>Team ID: {data.teamdata?.team_id ?? user}</p>
+                         <p>Game: {data.teamdata?.game ?? "CS2"}</p>
+                         <p>
+                           Active roster:{" "}
+                           {data.leagues?.[0]?.active_members?.length ?? 0}
+                         </p>
+                         <p>
+                           ESEA seasons on record:{" "}
+                           {data.leagues?.[0]?.league_seasons_info?.length ?? 0}
+                         </p>
+                         <p>Auto-selected season: S{thisSeason}</p>
+                       </div>
+                       <p className="text-lg font-semibold mt-4 mb-2">
+                         Season Search
+                       </p>
+                       <div className="text-sm space-y-1 max-h-96 overflow-y-auto">
+                         {seasonSearchInfo.length === 0 ? (
+                           <p className="text-zinc-400">
+                             No season search information yet.
+                           </p>
+                         ) : (
+                           seasonSearchInfo.map((item, index) => (
+                             <p
+                               key={`${item.season}-${index}`}
+                               className={
+                                 item.ok ? "text-green-400" : "text-zinc-400"
+                               }
+                             >
+                               {item.detail}
+                             </p>
+                           ))
+                         )}
+                       </div>
+                     </div>
+                   </div>
                                         );
                                       })}
                                   </div>
@@ -1405,8 +1477,8 @@ export default function CreateTeamProfile() {
                 </>
               ) : (
                 <>
-                  <div>
-                    {needsPlaceholder ? (
+                   <div className="w-70 flex-shrink-0 flex flex-col self-stretch">
+                     {needsPlaceholder ? (
                       <Card
                         className="border rounded-lg bg-cumground flex h-154 w-70 justify-center mt-1"
                         id="placeholder"
