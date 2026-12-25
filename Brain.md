@@ -40,6 +40,7 @@ Run inside `main/` (repo root has no package.json):
 
 ## Recent changes
 (local model: append one line per completed task here)
+- `.menu` home button clickable: added `z-index: 20` to `.menu` in `main/public/src/returnButton.css`; made the full-width `SearchText` overlay `pointer-events-none` with `pointer-events-auto` wrapper around `<SearchText />` in `main/components/CreateTeamProfile.tsx` (line ~747); build passes.
 - Added `main/public/images/S60logo.png` (round "60" badge cropped from the user's Season 60 banner).
 - Setup: created Brain.md, STATE.md, CLAUDE.md.
 - FACEIT login: origin-aware OAuth, plain white result page with FACEIT name + ESEA League check, wired login buttons.

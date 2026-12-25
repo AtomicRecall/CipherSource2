@@ -744,8 +744,10 @@ export default function CreateTeamProfile() {
   return (
     <div key={"TeamProfileCard"} className="w-full flex justify-center">
       <div className="relative w-full flex justify-center items-center min-h-[360px]">
-        <div className="absolute top-0 w-full flex justify-center items-center -mt-13.5">
-          <SearchText />
+        <div className="absolute top-0 w-full flex justify-center items-center -mt-13.5 pointer-events-none">
+          <div className="pointer-events-auto">
+            <SearchText />
+          </div>
         </div>
         {loading ? (
           <div className="w-[1830px] ">

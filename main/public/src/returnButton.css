@@ -8,6 +8,7 @@
   margin-bottom: 3px;
   transform: translate(-27%, -95%);
   border-bottom-right-radius: 50%;
+  z-index: 20;
   transition: 1s;
 
   /* reset native button styles */
