@@ -243,7 +243,9 @@ export default function CreateTeamProfile() {
   const [isRosterHovered, setIsRosterHovered] = useState(false);
   const [isRosterPinned, setIsRosterPinned] = useState(false);
   const [hoverBlocked, setHoverBlocked] = useState(false);
-  const isRosterOpen = !hasLoadedSeason || isRosterPinned || isRosterHovered;
+  const [useDefaultRoster, setUseDefaultRoster] = useState(false);
+  const isRosterOpen =
+    useDefaultRoster || !hasLoadedSeason || isRosterPinned || isRosterHovered;
 
   // Early return if no user (team_id) or if we're not on a team route - prevents any rendering or API calls
   if (!user || pathname === "/home" || pathname === "/") {
@@ -445,6 +447,7 @@ export default function CreateTeamProfile() {
       setIsRosterHovered(false);
       setIsRosterPinned(false);
       setHoverBlocked(false);
+      setUseDefaultRoster(false);
     } else if (!navLoading && uiNode.length > 0) {
       setHasLoadedSeason(true);
     }
@@ -713,7 +716,12 @@ export default function CreateTeamProfile() {
 
           // console.log("GOT ALL PLAYED PLAYERS: ",PlayedPlayers);
           
-          addRosterForSeason(PlayedPlayers, season.season_number);
+          if (PlayedPlayers.length === 0) {
+            setUseDefaultRoster(true);
+          } else {
+            setUseDefaultRoster(false);
+            addRosterForSeason(PlayedPlayers, season.season_number);
+          }
           
           // Remove this season from loading set and update navLoading
           setLoadingSeasonKeys((prev) => {
@@ -1246,13 +1254,14 @@ export default function CreateTeamProfile() {
                 >
                 <Card className="flex-row items-center border rounded-lg bg-cumground mt-1 mr-2 flex-shrink-0 overflow-hidden"
                       id="FartSniffer"
-                      onMouseEnter={() => { if (hasLoadedSeason && !hoverBlocked) setIsRosterHovered(true); }}
-                      onMouseLeave={() => { setIsRosterHovered(false); setHoverBlocked(false); }}>
+                      onMouseEnter={() => { if (hasLoadedSeason && !hoverBlocked && !useDefaultRoster) setIsRosterHovered(true); }}
+                      onMouseLeave={() => { if (useDefaultRoster) return; setIsRosterHovered(false); setHoverBlocked(false); }}>
                     <button
                       type="button"
-                      className={`self-stretch flex flex-col items-center justify-center flex-shrink-0 bg-transparent border-0 px-2.5 py-2 cursor-pointer ${hasLoadedSeason ? "hover:bg-white/10 transition-colors" : ""}`}
+                      className={`self-stretch flex flex-col items-center justify-center flex-shrink-0 bg-transparent border-0 px-2.5 py-2 ${useDefaultRoster ? "cursor-default" : "cursor-pointer"} ${!useDefaultRoster && hasLoadedSeason ? "hover:bg-white/10 transition-colors" : ""}`}
+                      disabled={useDefaultRoster}
                       onClick={() => {
-                        if (!hasLoadedSeason) return;
+                        if (!hasLoadedSeason || useDefaultRoster) return;
                         if (isRosterPinned) {
                           setIsRosterPinned(false);
                           setIsRosterHovered(false);
@@ -1273,7 +1282,7 @@ export default function CreateTeamProfile() {
                         src={`images/FACEIT.png`}
                         width={35}
                       />
-                      {hasLoadedSeason && (
+                      {hasLoadedSeason && !useDefaultRoster && (
                         <svg
                           className={`w-4 h-4 text-white ${isRosterOpen ? "rotate-180" : ""} mt-1`}
                           viewBox="0 0 24 24"

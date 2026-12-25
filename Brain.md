@@ -40,7 +40,7 @@ Run inside `main/` (repo root has no package.json):
 
 ## Recent changes
 (local model: append one line per completed task here)
-- `.menu` home button clickable: added `z-index: 20` to `.menu` in `main/public/src/returnButton.css`; made the full-width `SearchText` overlay `pointer-events-none` with `pointer-events-auto` wrapper around `<SearchText />` in `main/components/CreateTeamProfile.tsx` (line ~747); build passes.
+- Empty-season roster fallback: added `useDefaultRoster` state to `main/components/CreateTeamProfile.tsx`; when a season's `PlayedPlayers` is empty, skip `addRosterForSeason` and keep the default `#FartSniffer` FACEIT roster card permanently expanded (hover/toggle/chevron disabled) instead of rendering an empty season roster card; build passes.
 - `thisSeason` auto-select by played matches: `teamPlayedMatchInSeason` helper added to `main/components/FetchVetoInformation.js`; `CreateTeamProfile.tsx` default `thisSeason` set to 60 and auto-select effect now scans seasons descending from 60 for finished non-bye matches, selecting the first with matches or falling back to season 60 standings.
 - Added `main/public/images/S60logo.png` (round "60" badge cropped from the user's Season 60 banner).
 - Setup: created Brain.md, STATE.md, CLAUDE.md.
