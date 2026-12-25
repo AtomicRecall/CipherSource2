@@ -71,3 +71,21 @@ export default async function ObtainVetoInfo(championshipID, teamID, seasonNum, 
 
   return Stats;
 }
+
+export async function teamPlayedMatchInSeason(championshipID, teamID) {
+  try {
+    const res = await fetchUpcomingMatches(teamID, championshipID);
+    if (!res || res.status == "404") return false;
+    const fart = await res.json();
+    const items = fart?.payload?.items ?? [];
+    return items.some((match) => {
+      if (!match || match.status !== "finished") return false;
+      const factions = match.factions ?? [];
+      if (factions.some((team) => team.id === "bye")) return false;
+      return true;
+    });
+  } catch (err) {
+    console.error(err);
+    return false;
+  }
+}

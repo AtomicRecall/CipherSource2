@@ -14,7 +14,7 @@ import { Card } from "@heroui/react";
 
 import SearchText from "./SearchText";
 import CreateStatsPage from "./CreateStatsPage";
-import ObtainVetoInfo from "./FetchVetoInformation";
+import ObtainVetoInfo, { teamPlayedMatchInSeason } from "./FetchVetoInformation";
 
 import FetchLatestUsername from "@/components/FetchLatestUsername";
 import CreateMatchNavbar from "@/components/CreateMatchNavbar";
@@ -29,7 +29,7 @@ interface PlayerStats {
   latest_player_name: string;
   count: number;
 }
-let thisSeason = 59;
+let thisSeason = 60;
 const SEASON_LOGO_STANDARD = 30;
 const SEASON_LOGO_SMALL = 23;
 
@@ -338,54 +338,105 @@ export default function CreateTeamProfile() {
 
   // Auto-select thisSeason when data is loaded
   useEffect(() => {
-    if (data?.leagues?.[0]?.league_seasons_info && selectedKeys.size === 0) {
-      // Helper to attempt selecting a season by number
-      const trySelectSeasonAndDivision = (
-        seasonNumber: number,
-        division: string,
-      ) => {
-        const seasonObj = data.leagues[0].league_seasons_info.find(
-          (s: any) => Number(s.season_number) === Number(seasonNumber),
-        );
+    if (
+      !data?.leagues?.[0]?.league_seasons_info ||
+      selectedKeys.size !== 0
+    ) {
+      return;
+    }
 
-        if (seasonObj && seasonObj.season_standings?.length > 0) {
-          const seasonKey = `S${seasonObj.season_number} ${division}`;
-          const newSelectedKeys = new Set([seasonKey]);
+    let cancelled = false;
 
-          setSelectedKeys(newSelectedKeys);
+    // Helper to attempt selecting a season by number
+    const trySelectSeasonAndDivision = (
+      seasonNumber: number,
+      division: string,
+    ) => {
+      const seasonObj = data.leagues[0].league_seasons_info.find(
+        (s: any) => Number(s.season_number) === Number(seasonNumber),
+      );
 
-          // Construct a mock keys object compatible with Dropdown's expected shape
-          const mockKeys = new Set([seasonKey]) as any;
+      if (seasonObj && seasonObj.season_standings?.length > 0) {
+        const seasonKey = `S${seasonObj.season_number} ${division}`;
+        const newSelectedKeys = new Set([seasonKey]);
 
-          mockKeys.currentKey = seasonKey;
-          handleSelectionChange(mockKeys);
+        setSelectedKeys(newSelectedKeys);
 
-          return true;
-        }
+        // Construct a mock keys object compatible with Dropdown's expected shape
+        const mockKeys = new Set([seasonKey]) as any;
 
-        return false;
-      };
+        mockKeys.currentKey = seasonKey;
+        handleSelectionChange(mockKeys);
 
-      // Pick the newest season (up to thisSeason) that has standings
-      const seasonObj = data.leagues[0].league_seasons_info
+        return true;
+      }
+
+      return false;
+    };
+
+    (async () => {
+      const seasons = data.leagues[0].league_seasons_info
         .filter(
           (s: any) =>
-            Number(s.season_number) <= thisSeason && s.season_standings?.[0]?.[0],
+            Number(s.season_number) <= 60 && s.season_standings?.length > 0,
         )
-        .sort((a: any, b: any) => Number(b.season_number) - Number(a.season_number))[0];
+        .sort(
+          (a: any, b: any) => Number(b.season_number) - Number(a.season_number),
+        );
 
-      if (seasonObj) {
-        const primary = Number(seasonObj.season_number);
-        const standings = seasonObj.season_standings[0];
+      let foundSeason: any = null;
+      let foundDivision: string | null = null;
 
+      for (const season of seasons) {
+        const seenDivisions = new Set<string>();
+        for (const group of season.season_standings) {
+          for (const division of group) {
+            if (!division || !division.division_name) continue;
+            if (seenDivisions.has(division.division_name)) continue;
+            seenDivisions.add(division.division_name);
+            const played = await teamPlayedMatchInSeason(
+              division?.championship_id,
+              data.teamdata?.team_id,
+            );
+            if (cancelled) return;
+            if (played) {
+              foundSeason = season;
+              foundDivision = division.division_name;
+              break;
+            }
+          }
+          if (cancelled) return;
+          if (foundSeason) break;
+        }
+        if (foundSeason) break;
+      }
+
+      if (foundSeason) {
+        thisSeason = Number(foundSeason.season_number);
+        trySelectSeasonAndDivision(
+          Number(foundSeason.season_number),
+          foundDivision!,
+        );
+      } else {
+        thisSeason = 60;
+        const fallback = seasons.find(
+          (s: any) => Number(s.season_number) === 60,
+        );
         if (
-          !trySelectSeasonAndDivision(primary, standings[0].division_name) &&
-          standings[1]
+          fallback &&
+          fallback.season_standings?.[0]?.[0]?.division_name
         ) {
-          trySelectSeasonAndDivision(primary, standings[1].division_name);
+          trySelectSeasonAndDivision(
+            60,
+            fallback.season_standings[0][0].division_name,
+          );
         }
       }
-    }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [data, selectedKeys.size]);
 
   useEffect(() => {
