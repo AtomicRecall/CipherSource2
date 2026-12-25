@@ -274,6 +274,14 @@ function renderLoggedIn(data) {
     teamHead.appendChild(teamAvatar);
     teamHead.appendChild(teamName);
 
+    const divisionName = data.esea && data.esea.division;
+    if (divisionName) {
+      const divisionBox = el("div", "sso-team-division");
+      divisionBox.textContent = divisionName;
+      divisionBox.title = "ESEA Division";
+      teamHead.appendChild(divisionBox);
+    }
+
     const seasonNumber = data.esea && data.esea.season;
     if (seasonNumber != null) {
       const seasonBox = el("div", "sso-team-season");

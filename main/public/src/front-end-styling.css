@@ -852,6 +852,15 @@ h3{
   filter: drop-shadow(1px 1px 2px #FF6900);
 }
 
+.sso-team-division {
+  font-size: 0.8rem;
+  color: #bbb;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
+}
+
 .sso-roster {
   margin-top: 6px;
 }

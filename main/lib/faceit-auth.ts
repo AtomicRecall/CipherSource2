@@ -29,6 +29,7 @@ export type EseaResult = {
   season: number;
   teamName: string | null;
   teamId: string | null;
+  division: string | null;
   teamsChecked: number;
   note: string;
 };
@@ -41,6 +42,7 @@ export async function checkEseaLeague(profile: any): Promise<EseaResult> {
       season: ESEA_CURRENT_SEASON,
       teamName: null,
       teamId: null,
+      division: null,
       teamsChecked: 0,
       note: "no player_id in profile",
     };
@@ -60,6 +62,7 @@ export async function checkEseaLeague(profile: any): Promise<EseaResult> {
       season: ESEA_CURRENT_SEASON,
       teamName: null,
       teamId: null,
+      division: null,
       teamsChecked: 0,
       note: `check failed: ${err instanceof Error ? err.message : String(err)}`,
     };
@@ -71,6 +74,7 @@ export async function checkEseaLeague(profile: any): Promise<EseaResult> {
       season: ESEA_CURRENT_SEASON,
       teamName: null,
       teamId: null,
+      division: null,
       teamsChecked: 0,
       note: `could not fetch teams (HTTP ${teamsResp.status})`,
     };
@@ -99,9 +103,26 @@ export async function checkEseaLeague(profile: any): Promise<EseaResult> {
       for (const entry of seasons) {
         const seasonNumber = Number(entry?.season_number);
         if (!Number.isNaN(seasonNumber) && seasonNumber >= ESEA_CURRENT_SEASON) {
+          const standings = Array.isArray(entry?.season_standings)
+            ? entry.season_standings
+            : [];
+          let division: string | null = null;
+          for (const st of standings) {
+            if (!division && st?.division_name) division = st.division_name;
+          }
+          for (const st of standings) {
+            if (
+              st?.division_name &&
+              (Number(st.wins) || 0) + (Number(st.losses) || 0) > 0
+            ) {
+              division = st.division_name;
+              break;
+            }
+          }
           return {
             playing: true,
             season: ESEA_CURRENT_SEASON,
+            division,
             teamName: team.name || team.team_id || null,
             teamId: teamId || null,
             teamsChecked: teamsToCheck.length,
@@ -118,9 +139,10 @@ export async function checkEseaLeague(profile: any): Promise<EseaResult> {
     playing: false,
     season: ESEA_CURRENT_SEASON,
     teamName: null,
-    teamId: null,
-    teamsChecked: teamsToCheck.length,
-    note: "Not found in an active ESEA League season",
+      teamId: null,
+      division: null,
+      teamsChecked: teamsToCheck.length,
+      note: "Not found in an active ESEA League season",
   };
 }
 

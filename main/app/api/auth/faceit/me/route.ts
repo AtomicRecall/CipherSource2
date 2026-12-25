@@ -47,6 +47,7 @@ export async function GET(req: Request) {
       playing: false,
       season: ESEA_CURRENT_SEASON,
       teamName: null,
+      division: null,
       teamsChecked: 0,
       note: "esea check unavailable",
     };
