@@ -29,7 +29,7 @@ interface PlayerStats {
   latest_player_name: string;
   count: number;
 }
-let thisSeason = 60;
+let thisSeason = 59;
 const SEASON_LOGO_STANDARD = 30;
 const SEASON_LOGO_SMALL = 23;
 

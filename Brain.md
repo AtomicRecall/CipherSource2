@@ -35,7 +35,7 @@ Run inside `main/` (repo root has no package.json):
 - TypeScript build errors are ignored by `next.config.js` (ignoreBuildErrors: true) — still keep types clean.
 - API keys are hardcoded in `main/config/api-keys.ts` and static `public/src` JS (known, do not leak/rotate casually).
 - Many components are `"use client"` and some mix direct DOM manipulation (`document.getElementById`, `createElement`) with React — preserve existing element ids/classes when editing.
-- Season assets are `images/S<n>logo.png`; current season constant `thisSeason = 58` in `CreateTeamProfile.tsx`; version strings are also in `public/src/version-config.js`.
+- Season assets are `images/S<n>logo.png`; current season constant `thisSeason = 59` in `CreateTeamProfile.tsx`; version strings are also in `public/src/version-config.js`.
 - Don't add new dependencies unless necessary; Tailwind v4 via `@tailwindcss/postcss`.
 
 ## Recent changes
@@ -58,3 +58,4 @@ Run inside `main/` (repo root has no package.json):
 - SSO team card style: `.sso-team` background → `rgba(0,0,0,0.37)`; `.sso-team-name` hover drop shadow + visited color; team name links to `/.<team_id>` Cipher route with `stopPropagation` (main/public/src/front-end-styling.css, faceit-auth.js); build passes.
 - SSO card: added two-week upcoming match calendar (`formatDateKey`/`renderMatchCalendar` in `main/public/src/faceit-auth.js`, rendered after `teamBlock`; `.sso-calendar*` styles appended to `main/public/src/front-end-styling.css`); build passes.
 - SSO card: flag beside bold larger nickname in `.sso-name-wrap` next to `.sso-nickname`, removed `Player ID` stat row (`main/public/src/faceit-auth.js`, `main/public/src/front-end-styling.css`); build passes.
+- Default team-page season 59 & S59 logo: changed `thisSeason` to `59` in `main/components/CreateTeamProfile.tsx` and generated `main/public/images/S59logo.png` by cutting out the round "59" badge from the Season 59 banner.
