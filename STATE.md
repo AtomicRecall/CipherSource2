@@ -26,3 +26,4 @@ Current task: none.
 - ESEA Season 60: `ESEA_CURRENT_SEASON` → 60 in `main/lib/faceit-auth.ts`, me route fallback, and `CreateTeamProfile.tsx` (`thisSeason`); team page auto-selects newest season ≤ 60 with standings; build passes.
 - Remove ESEA Season text from SSO team header: deleted `seasonLabel` span from `renderLoggedIn` in `main/public/src/faceit-auth.js`; kept `seasonBox`/`seasonLogo`, added `seasonLogo.title`; build passes.
 - SSO team card style: `.sso-team` background `rgba(0,0,0,0.37)`; `.sso-team-name` hover drop shadow + visited color; team name links to `/.<team_id>` Cipher route with `stopPropagation` (main/public/src/front-end-styling.css, faceit-auth.js); build passes.
+- Collapsible FACEIT active roster drawer (#FartSniffer): drawer state/effect + trigger button + grid body in `main/components/CreateTeamProfile.tsx`; duplicate `id="FartSniffer"` removed; build passes.

@@ -239,6 +239,11 @@ export default function CreateTeamProfile() {
     new Set(),
   );
   const [needsPlaceholder, setneedsPlaceholder] = useState(false); // Changed to false since we'll have a default selection
+  const [hasLoadedSeason, setHasLoadedSeason] = useState(false);
+  const [isRosterHovered, setIsRosterHovered] = useState(false);
+  const [isRosterPinned, setIsRosterPinned] = useState(false);
+  const [hoverBlocked, setHoverBlocked] = useState(false);
+  const isRosterOpen = !hasLoadedSeason || isRosterPinned || isRosterHovered;
 
   // Early return if no user (team_id) or if we're not on a team route - prevents any rendering or API calls
   if (!user || pathname === "/home" || pathname === "/") {
@@ -311,6 +316,10 @@ export default function CreateTeamProfile() {
     async function loadProfile() {
       // console.log("🚀 Starting to load profile for user:", user);
       setLoading(true);
+      setHasLoadedSeason(false);
+      setIsRosterHovered(false);
+      setIsRosterPinned(false);
+      setHoverBlocked(false);
       try {
         const res = await fetchTeamProfile(user); // must return a Promise
 
@@ -378,6 +387,17 @@ export default function CreateTeamProfile() {
       }
     }
   }, [data, selectedKeys.size]);
+
+  useEffect(() => {
+    if (selectedKeys.size === 0) {
+      setHasLoadedSeason(false);
+      setIsRosterHovered(false);
+      setIsRosterPinned(false);
+      setHoverBlocked(false);
+    } else if (!navLoading && uiNode.length > 0) {
+      setHasLoadedSeason(true);
+    }
+  }, [selectedKeys.size, navLoading, uiNode.length]);
 
   // Swap the search input placeholder between team name and team id every 5 seconds.
   // Pauses while the input is focused so it doesn't change while the user types.
@@ -1171,21 +1191,59 @@ export default function CreateTeamProfile() {
                   className="flex flex-row overflow-x-auto w-full max-w-[98rem]"
                   id="PoopEater"
                 >
-                  <Card className="flex-row gap-3 items-center border rounded-lg bg-cumground mt-1 mr-2 flex-shrink-0 min-w-max"
-                        id="FartSniffer">
-                    <Image
-                      key={`Season ${58}Logo`}
-                      alt={`FACEIT Logo`}
-                      className="ml-2 mb-11"
-                      radius="none"
-                      height={35}
-                      src={`images/FACEIT.png`}
-                      width={35}
-                    />
+                <Card className="flex-row items-center border rounded-lg bg-cumground mt-1 mr-2 flex-shrink-0 overflow-hidden"
+                      id="FartSniffer"
+                      onMouseEnter={() => { if (hasLoadedSeason && !hoverBlocked) setIsRosterHovered(true); }}
+                      onMouseLeave={() => { setIsRosterHovered(false); setHoverBlocked(false); }}>
+                    <button
+                      type="button"
+                      className={`self-stretch flex flex-col items-center justify-center flex-shrink-0 bg-transparent border-0 px-2.5 py-2 cursor-pointer ${hasLoadedSeason ? "hover:bg-white/10 transition-colors" : ""}`}
+                      onClick={() => {
+                        if (!hasLoadedSeason) return;
+                        if (isRosterPinned) {
+                          setIsRosterPinned(false);
+                          setIsRosterHovered(false);
+                          setHoverBlocked(true);
+                        } else {
+                          setIsRosterPinned(true);
+                        }
+                      }}
+                      aria-expanded={isRosterOpen}
+                      aria-label="Toggle FACEIT active roster"
+                    >
+                      <Image
+                        key={`Season ${58}Logo`}
+                        alt={`FACEIT Logo`}
+                        className={!hasLoadedSeason ? "ml-2 mb-11" : ""}
+                        radius="none"
+                        height={35}
+                        src={`images/FACEIT.png`}
+                        width={35}
+                      />
+                      {hasLoadedSeason && (
+                        <svg
+                          className={`w-4 h-4 text-white ${isRosterOpen ? "rotate-180" : ""} mt-1`}
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <polyline points="9 18 15 12 9 6" />
+                        </svg>
+                      )}
+                    </button>
 
-                    <p className="text-white text-xl mb-11"></p>
-                    {data.leagues[0].active_members.map((member: any) => {
-                      if (member.game_role.includes("player")) {
+                    <div
+                      className={`grid min-w-0 transition-[grid-template-columns,opacity] duration-300 ease-in-out ${isRosterOpen ? "grid-cols-[1fr] opacity-100" : "grid-cols-[0fr] opacity-0 pointer-events-none"}`}
+                      aria-hidden={!isRosterOpen}
+                    >
+                      <div className="overflow-hidden min-w-0">
+                        <div className="flex flex-row gap-3 items-center min-w-max pl-2 pr-1">
+                          <p className="text-white text-xl mb-11"></p>
+                          {data.leagues[0].active_members.map((member: any) => {
+                            if (member.game_role.includes("player")) {
                         return (
                           <div
                             key={member.user_id}
@@ -1271,6 +1329,9 @@ export default function CreateTeamProfile() {
                         );
                       }
                     })}
+                        </div>
+                      </div>
+                    </div>
                   </Card>
                 </div>
               </div>
@@ -1321,7 +1382,7 @@ export default function CreateTeamProfile() {
                   </div>
                 </>
               )}
-              <div className="ml-1 flex-1" id="FartSniffer">
+              <div className="ml-1 flex-1">
                 <CreateStatsPage
                   SelectedTeam={data.teamdata?.team_id}
                   isLoading={navLoading}
