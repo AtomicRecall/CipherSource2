@@ -3,13 +3,13 @@ import { getFaceitHeaders } from "../config/api-keys";
 export default async function fetchTeamProfile(teamId) {
   try {
     const headers = getFaceitHeaders();
-    console.log("🔑 Using API headers:", headers.Authorization ? "✅ Set" : "❌ Not set");
+    // console.log("🔑 Using API headers:", headers.Authorization ? "✅ Set" : "❌ Not set");
     
     const resTeam = await fetch(`https://open.faceit.com/data/v4/teams/${teamId}`, {
       headers,
     });
 
-    console.log("📡 API Response status:", resTeam.status);
+    // console.log("📡 API Response status:", resTeam.status);
     if (!resTeam.ok) {
       const errorText = await resTeam.text();
       console.error("❌ API Error:", errorText);
@@ -53,7 +53,7 @@ export default async function fetchTeamProfile(teamId) {
       if (DivisionArray.length > 0) {
         organizedLeagueSeasonInfo.push(DivisionArray);
       }
-      console.log("🏆 Organized League Season Info:", organizedLeagueSeasonInfo);
+      // console.log("🏆 Organized League Season Info:", organizedLeagueSeasonInfo);
       
       // Replace the original season standings with the organized groups
       season.season_standings = organizedLeagueSeasonInfo;
