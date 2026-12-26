@@ -1172,18 +1172,6 @@ function CreateStatsPage({
                 {PickData.length > 0 && (
                   <div className="w-full mb-4 max-w-10xl mx-auto">
                     <div className="p-4 bg-cumground rounded-lg">
-                      <div style={{ position: "relative", marginBottom: 8 }}>
-                        <h3
-                          className="font-bold text-white text-xl"
-                          style={{
-                            textAlign: "center",
-                            margin: 0,
-                            color: "white",
-                          }}
-                        >
-                          BO1+BO3 <span className="text-green">Picks</span> <span className="ml-2 inline-block align-middle rounded bg-green-500/20 border border-green-500/50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-green-400">Pick Rate</span>
-                        </h3>
-                      </div>
                       <div className=" h-full">
                         <CreateIcicleGraph
                           bannedData={Picks}
@@ -1203,18 +1191,6 @@ function CreateStatsPage({
                 {Banned.length > 0 && (
                   <div className="w-full mb-4 max-w-10xl mx-auto">
                     <div className="p-4 bg-cumground rounded-lg">
-                      <div style={{ position: "relative", marginBottom: 8 }}>
-                        <h3
-                          className="font-bold text-white text-xl"
-                          style={{
-                            textAlign: "center",
-                            margin: 0,
-                            color: "white",
-                          }}
-                        >
-                          BO1+BO3 <span className="text-red">Bans</span> <span className="ml-2 inline-block align-middle rounded bg-red-500/20 border border-red-500/50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-red-400">Ban Rate</span>
-                        </h3>
-                      </div>
                       <div className=" h-full">
                         <CreateIcicleGraph
                           bannedData={Banned}
@@ -1261,18 +1237,6 @@ function CreateStatsPage({
                   {bo1PickData.length > 0 && (
                     <div className="w-full mb-4 max-w-10xl mx-auto">
                       <div className="p-4 bg-cumground rounded-lg">
-                        <div style={{ position: "relative", marginBottom: 8 }}>
-                          <h3
-                            className="font-bold text-white text-xl"
-                            style={{
-                              textAlign: "center",
-                              margin: 0,
-                              color: "white",
-                            }}
-                          >
-                            BO1 <span className="text-green">Picks</span> <span className="ml-2 inline-block align-middle rounded bg-green-500/20 border border-green-500/50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-green-400">Pick Rate</span>
-                          </h3>
-                        </div>
                         <div className=" h-full">
                           <CreateIcicleGraph
                             bannedData={bo1Pick}
@@ -1293,18 +1257,6 @@ function CreateStatsPage({
                   {bo1FirstBanData.length > 0 && (
                     <div className="w-full mb-4 max-w-10xl mx-auto">
                       <div className="p-4 bg-cumground rounded-lg">
-                        <div style={{ position: "relative", marginBottom: 8 }}>
-                          <h3
-                            className="font-bold text-white text-xl"
-                            style={{
-                              textAlign: "center",
-                              margin: 0,
-                              color: "white",
-                            }}
-                          >
-                            BO1 <span className="text-red">Bans</span> <span className="ml-2 inline-block align-middle rounded bg-red-500/20 border border-red-500/50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-red-400">Ban Rate</span>
-                          </h3>
-                        </div>
                         <div className=" h-full">
                           <CreateIcicleGraph
                             bannedData={bo1Banned}
@@ -1353,9 +1305,6 @@ function CreateStatsPage({
                     // console.log("BO3 FIRST BAN DATA ", bo3FirstBanData),
                     <div className="w-full mb-4 max-w-10xl mx-auto">
                       <div className="p-4 bg-cumground rounded-lg">
-                        <h3 className="text-center mb-4 font-bold text-white text-xl">
-                          BO3 <span className="text-green">Picks</span> <span className="ml-2 inline-block align-middle rounded bg-green-500/20 border border-green-500/50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-green-400">Pick Rate</span>
-                        </h3>
                         <div className="w-full h-full">
                           <CreateIcicleGraph
                             bannedData={BO3Picked}
@@ -1373,9 +1322,6 @@ function CreateStatsPage({
                   {bo3FirstBanData.length > 0 && (
                     <div className="w-full mb-4 max-w-10xl mx-auto">
                       <div className="p-4 bg-cumground rounded-lg overflow-hidden">
-                        <h3 className="text-center mb-4 font-bold text-white text-xl">
-                          BO3 <span className="text-red">Bans</span> <span className="ml-2 inline-block align-middle rounded bg-red-500/20 border border-red-500/50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-red-400">Ban Rate</span>
-                        </h3>
                         <div className="w-full h-full">
                           <CreateIcicleGraph
                             bannedData={BO3Banned}
