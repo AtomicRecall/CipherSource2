@@ -387,7 +387,7 @@ export const MyBarCanvas = ({
                     <p className="text-sm text-zinc-400">{item.banned} banned</p>
                   </div>
                   <div className="w-44 flex-shrink-0 text-sm font-bold text-zinc-400">
-                    Record: {Number(item.wins) || 0}W {Number(item.losses) || 0}L
+                    Record: <span className="text-green-400">{Number(item.wins) || 0}W</span> <span className="text-red-400">{Number(item.losses) || 0}L</span>
                   </div>
                 </>
               ) : (
@@ -409,7 +409,7 @@ export const MyBarCanvas = ({
                     <p className="text-sm text-zinc-400">{item.picked} picked</p>
                   </div>
                   <div className="w-44 flex-shrink-0 text-sm font-bold text-zinc-400">
-                    Record: {Number(item.wins) || 0}W {Number(item.losses) || 0}L
+                    Record: <span className="text-green-400">{Number(item.wins) || 0}W</span> <span className="text-red-400">{Number(item.losses) || 0}L</span>
                   </div>
                 </>
               )}

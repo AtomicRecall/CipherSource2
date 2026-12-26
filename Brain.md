@@ -40,6 +40,7 @@ Run inside `main/` (repo root has no package.json):
 
 ## Recent changes
 (local model: append one line per completed task here)
+- Coloured the W (green) / L (red) numbers in the "Record:" text of the Bans and Picks views in `main/components/CreateBarGraph.tsx`.
 - Empty-season roster fallback: added `useDefaultRoster` state to `main/components/CreateTeamProfile.tsx`; when a season's `PlayedPlayers` is empty, skip `addRosterForSeason` and keep the default `#FartSniffer` FACEIT roster card permanently expanded (hover/toggle/chevron disabled) instead of rendering an empty season roster card; build passes.
 - Removed Season Search debug panel, `seasonSearchInfo` state/log setters, and active-season console.logs from `main/components/CreateTeamProfile.tsx` and `main/components/FetchProfile.js`; build passes.
 - One loading state while newest played season is found: `main/components/CreateTeamProfile.tsx` — added `isFindingSeason` state + `isSeasonPending` flag, auto-select effect clears it when done / when already selected, dropdown button shows spinner while pending, `MatchNavbarSkeleton` and `CreateStatsPage` loading reflect `isSeasonPending`; build passes.
