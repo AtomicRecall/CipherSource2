@@ -63,6 +63,9 @@ export const MyBarCanvas = ({
   firstBans = [],
   secondBans = [],
   thirdBans = [],
+  firstPicks = [],
+  secondPicks = [],
+  leftoverPicks = [],
   matchCount = 0,
   matches = [],
   teamId,
@@ -73,6 +76,9 @@ export const MyBarCanvas = ({
   firstBans?: any[];
   secondBans?: any[];
   thirdBans?: any[];
+  firstPicks?: any[];
+  secondPicks?: any[];
+  leftoverPicks?: any[];
   matchCount?: number;
   matches?: any[];
   teamId?: string;
@@ -117,6 +123,9 @@ export const MyBarCanvas = ({
       firstBanned: countFor(firstBans, item.country),
       secondBanned: countFor(secondBans, item.country),
       thirdBanned: countFor(thirdBans, item.country),
+      firstPicked: countFor(firstPicks, item.country),
+      secondPicked: countFor(secondPicks, item.country),
+      leftoverPicked: countFor(leftoverPicks, item.country),
     };
   });
   processedData.sort((a: any, b: any) => {
@@ -393,16 +402,24 @@ export const MyBarCanvas = ({
               ) : (
                 <>
                   <div className="flex-1 h-9 flex rounded-md overflow-hidden bg-white/10">
-                    {item.picked > 0 && (
-                      <div
-                        className="flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-sky-700"
-                        style={{
-                          width: `${(item.picked / Math.max(matchCount, 1)) * 100}%`,
-                        }}
-                      >
-                        {item.picked} picked
-                      </div>
-                    )}
+                    {[
+                      { label: "1st", count: item.firstPicked, color: "bg-sky-800" },
+                      { label: "2nd", count: item.secondPicked, color: "bg-sky-600" },
+                      { label: "left", count: item.leftoverPicked, color: "bg-cyan-600" },
+                    ]
+                      .filter((segment) => segment.count > 0)
+                      .map((segment) => (
+                        <div
+                          key={segment.label}
+                          title={`${segment.count} ${segment.label === "left" ? "leftover" : segment.label} pick${segment.count === 1 ? "" : "s"}`}
+                          className={`flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden ${segment.color}`}
+                          style={{
+                            width: `${(segment.count / Math.max(matchCount, 1)) * 100}%`,
+                          }}
+                        >
+                          {segment.count} {segment.label}
+                        </div>
+                      ))}
                   </div>
                   <div className="w-24 flex-shrink-0 text-right">
                     <p className="text-lg font-bold text-white">{rate(item.picked)}% pick</p>

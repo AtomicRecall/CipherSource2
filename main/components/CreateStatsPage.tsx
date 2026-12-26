@@ -1159,16 +1159,19 @@ function CreateStatsPage({
                   <div className="flex-1 overflow-hidden">
                     <div className="p-4 rounded-lg">
                       <div className="bg-cumground rounded-lg -mx-4">
-                          <MyBarCanvas
-                            data={transformMapsDataForBarChart(Played, W, L)}
-                            picks={Picks}
-                            bans={Banned}
-                            firstBans={FirstBan}
-                            secondBans={SecondBan}
-                            thirdBans={ThirdBan}
-                            matchCount={bo1s.length + bo3s.length}
-                            matches={[...bo1s, ...bo3s]}
-                            teamId={SelectedTeam}
+                            <MyBarCanvas
+                              data={transformMapsDataForBarChart(Played, W, L)}
+                              picks={Picks}
+                              bans={Banned}
+                              firstBans={FirstBan}
+                              secondBans={SecondBan}
+                              thirdBans={ThirdBan}
+                              firstPicks={bo3FirstPick}
+                              secondPicks={bo3SecondPick}
+                              leftoverPicks={LeftOverPick}
+                              matchCount={bo1s.length + bo3s.length}
+                              matches={[...bo1s, ...bo3s]}
+                              teamId={SelectedTeam}
                           />
                       </div>
                     </div>
@@ -1202,6 +1205,7 @@ function CreateStatsPage({
                             firstBans={bo1FirstBan}
                             secondBans={bo1SecondBan}
                             thirdBans={bo1ThirdBan}
+                            leftoverPicks={bo1Pick}
                             matchCount={bo1s.length}
                             matches={bo1s}
                             teamId={SelectedTeam}
@@ -1236,6 +1240,9 @@ function CreateStatsPage({
                             firstBans={bo3FirstBan}
                             secondBans={bo3SecondBan}
                             thirdBans={[]}
+                            firstPicks={bo3FirstPick}
+                            secondPicks={bo3SecondPick}
+                            leftoverPicks={bo3ThirdPick}
                             matchCount={bo3s.length}
                             matches={bo3s}
                             teamId={SelectedTeam}

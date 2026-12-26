@@ -1,101 +1,59 @@
-# PLAN: SSO card nickname hover effects
+# PLAN: Pick order segments in the Picks view
 
 ## Goal
-Add friendlier hover, focus and click effects to the nickname in the SSO card. CSS only.
+In the Picks view of all three map graphs, split each bar into 1st, 2nd and leftover pick segments, like the Bans view, with short labels that fit.
 
 ## Files
-- main/public/src/front-end-styling.css  (edit: the `.sso-nickname` and `.sso-flag` rules, about lines 743-762)
+- main/components/CreateBarGraph.tsx  (edit: `MyBarCanvas` props, `processedData`, picks-mode bar)
+- main/components/CreateStatsPage.tsx  (edit: the three `<MyBarCanvas>` usages)
 
 ## Steps
-1. In `main/public/src/front-end-styling.css`, delete this rule:
-```css
-.sso-nickname:hover {
-  text-decoration: underline;
-}
+1. In `main/components/CreateBarGraph.tsx`, in `MyBarCanvas`, add `firstPicks = [],`, `secondPicks = [],` and `leftoverPicks = [],` to the destructured props after `thirdBans = [],`, and add `firstPicks?: any[];`, `secondPicks?: any[];` and `leftoverPicks?: any[];` to the props type after `thirdBans?: any[];`.
+2. In the object returned inside `processedData`, after the `thirdBanned: ...` line, add:
+```tsx
+      firstPicked: countFor(firstPicks, item.country),
+      secondPicked: countFor(secondPicks, item.country),
+      leftoverPicked: countFor(leftoverPicks, item.country),
 ```
-2. Where that rule was (after `.sso-nickname:visited` and before `.sso-flag`), insert exactly:
-```css
-.sso-nickname {
-  position: relative;
-  display: inline-block;
-  padding-bottom: 3px;
-  transition: color 0.25s ease, text-shadow 0.25s ease, transform 0.25s ease;
-}
-
-.sso-nickname::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 3px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #FF6900, #ffb066);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.3s ease;
-}
-
-.sso-nickname:hover,
-.sso-nickname:focus-visible {
-  color: #FF6900;
-  text-shadow: 0 0 10px rgba(255, 105, 0, 0.55);
-  transform: translateY(-2px);
-}
-
-.sso-nickname:hover::after,
-.sso-nickname:focus-visible::after {
-  transform: scaleX(1);
-}
-
-a.sso-nickname:focus-visible {
-  outline: 2px solid #FF6900;
-  outline-offset: 4px;
-  border-radius: 4px;
-}
-
-a.sso-nickname:active {
-  transform: translateY(0) scale(0.97);
-}
+3. In the picks-mode branch (the last branch of the `mode` ternary, about lines 395-406), replace the whole bar `<div className="flex-1 h-9 flex rounded-md overflow-hidden bg-white/10">` together with its `{item.picked > 0 && (...)}` child with:
+```tsx
+                  <div className="flex-1 h-9 flex rounded-md overflow-hidden bg-white/10">
+                    {[
+                      { label: "1st", count: item.firstPicked, color: "bg-sky-800" },
+                      { label: "2nd", count: item.secondPicked, color: "bg-sky-600" },
+                      { label: "left", count: item.leftoverPicked, color: "bg-cyan-600" },
+                    ]
+                      .filter((segment) => segment.count > 0)
+                      .map((segment) => (
+                        <div
+                          key={segment.label}
+                          title={`${segment.count} ${segment.label === "left" ? "leftover" : segment.label} pick${segment.count === 1 ? "" : "s"}`}
+                          className={`flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden ${segment.color}`}
+                          style={{
+                            width: `${(segment.count / Math.max(matchCount, 1)) * 100}%`,
+                          }}
+                        >
+                          {segment.count} {segment.label}
+                        </div>
+                      ))}
+                  </div>
 ```
-3. After the existing `.sso-flag` rule, insert exactly:
-```css
-.sso-flag {
-  display: inline-block;
-  transform-origin: bottom left;
-}
-
-.sso-nickname:hover + .sso-flag,
-.sso-nickname:focus-visible + .sso-flag {
-  animation: sso-flag-wave 0.7s ease-in-out;
-}
-
-@keyframes sso-flag-wave {
-  0%, 100% { transform: rotate(0deg) scale(1); }
-  25% { transform: rotate(-14deg) scale(1.2); }
-  50% { transform: rotate(10deg) scale(1.2); }
-  75% { transform: rotate(-6deg) scale(1.1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sso-nickname,
-  .sso-nickname::after {
-    transition: none;
-  }
-  .sso-nickname:hover,
-  .sso-nickname:focus-visible,
-  a.sso-nickname:active {
-    transform: none;
-  }
-  .sso-nickname:hover + .sso-flag,
-  .sso-nickname:focus-visible + .sso-flag {
-    animation: none;
-  }
-}
+4. In `main/components/CreateStatsPage.tsx`, on the combined BO1+BO3 `<MyBarCanvas>` (the one with `picks={Picks}`), add:
+```tsx
+                            firstPicks={bo3FirstPick}
+                            secondPicks={bo3SecondPick}
+                            leftoverPicks={LeftOverPick}
+```
+5. On the BO1 `<MyBarCanvas>` (`picks={bo1Pick}`), add `leftoverPicks={bo1Pick}`.
+6. On the BO3 `<MyBarCanvas>` (`picks={BO3Picked}`), add:
+```tsx
+                              firstPicks={bo3FirstPick}
+                              secondPicks={bo3SecondPick}
+                              leftoverPicks={bo3ThirdPick}
 ```
 
 ## Constraints
-- Edit only `main/public/src/front-end-styling.css`. Do not change `faceit-auth.js` or any other rule.
+- Do not change the counting logic, the Bans or Played views, or `CreateIcicleGraph.tsx`.
 - No new dependencies.
 
 ## Acceptance check
