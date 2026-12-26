@@ -70,7 +70,7 @@ function whatColor(mapname: string): string {
 }
 
 // Function to get the map screenshot used as a fill image (instead of a raw color)
-function getImageForKey(map: string): string | null {
+export function getImageForKey(map: string): string | null {
   switch (map) {
     case "de_dust2":
       return "https://assets.faceit-cdn.net/third_party/games/ce652bd4-0abb-4c90-9936-1133965ca38b/assets/votables/7c17caa9-64a6-4496-8a0b-885e0f038d79_1695819126962.jpeg";

@@ -1,4 +1,4 @@
-import { ResponsiveBar } from "@nivo/bar";
+import { getImageForKey } from "./CreateIcicleGraph";
 
 function whatColor(mapname: string): string {
   switch (mapname) {
@@ -43,30 +43,15 @@ export const MyBarCanvas = ({ data }: { data: any }) => {
 
     return {
       ...item,
-      country: `${processedName} (${total}) · ${winRate}%`,
+      country: processedName,
       originalMap: item.country,
       total: total,
+      winRate: winRate,
     };
   });
   processedData.sort((a: any, b: any) => a.total - b.total);
 
-  // Compute max total (wins + losses or provided totalPlayed) to drive dynamic grid/ticks
-  const getTotal = (item: any) => {
-    const wins = Number(item.wins) || 0;
-    const losses = Number(item.losses) || 0;
-    const totalPlayed = Number(item.totalPlayed);
-
-    return Number.isFinite(totalPlayed) && totalPlayed >= 0
-      ? totalPlayed
-      : wins + losses;
-  };
-
-  const maxTotal = Math.max(...processedData.map(getTotal), 0);
-  const step = Math.max(1, Math.ceil(maxTotal / 10));
-  const tickValues = Array.from({ length: Math.floor(maxTotal / step) + 1 }, (_, i) => i * step);
-
-  // Dynamic sizing based on number of maps
-  const chartHeight = Math.max(160, data.length * 44 + 40);
+  const maxTotal = Math.max(...processedData.map((i: any) => i.total), 1);
   // console.log("organize infofr", processedData);
   let mostPlayed: any = [];
   let leastPlayed: any = [];
@@ -89,143 +74,82 @@ export const MyBarCanvas = ({ data }: { data: any }) => {
       leastPlayed.push(item);
     }
   }
-  // Use full width of container
-  const widthPercentage = "100%";
+  const mapTag = (title: string, items: any[]) => (
+    <div className="flex-1 min-w-[260px] rounded-lg border border-white/20 p-2">
+      <p className="text-sm font-bold tracking-widest text-zinc-300 mb-1">{title}</p>
+      <div className="flex flex-wrap gap-2">
+        {items.map((item: any) => {
+          const image = getImageForKey(item.originalMap);
+
+          return (
+            <div
+              key={item.originalMap}
+              className="relative flex-1 min-w-[140px] h-20 rounded-md overflow-hidden bg-zinc-800 bg-cover bg-center"
+              style={{
+                backgroundImage: image ? `url(${image})` : undefined,
+                borderBottom: `4px solid ${whatColor(item.originalMap)}`,
+              }}
+            >
+              <div className="absolute inset-0 bg-black/55 flex flex-col items-center justify-center">
+                <span className="text-xl font-bold text-white">{item.country}</span>
+                <span className="text-sm text-white">
+                  {item.total} Time{item.total === 1 ? "" : "s"}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   return (
-    <div className="flex">
-      {/* Bar Graph */}
-      <div style={{ width: widthPercentage }}>
-        <h3 className="text-center mb-1 font-bold text-white text-xl">
-          Maps Played
-        </h3>
-        <div style={{ height: chartHeight }}>
-          <ResponsiveBar
-            axisBottom={{
-              tickSize: 5,
-              tickPadding: 5,
-              tickRotation: 0,
-              format: (value) =>
-                Number.isInteger(value) || typeof value === "number"
-                  ? value.toString()
-                  : "",
-              tickValues,
-            }}
-            axisTop={{
-              tickSize: 0,
-              tickPadding: 0,
-              tickRotation: 0,
-              format: () => "",
-              tickValues: [],
-            }}
-            borderColor={{ from: "color", modifiers: [["darker", 1.6]] }}
-            colors={["#15803d", "#b91c1c"]}
-            padding={0.2}
-            data={processedData}
-            enableGridX={true}
-            enableGridY={false}
-            gridXValues={tickValues}
-            gridYValues={[]}
-            indexBy="country"
-            keys={["wins", "losses"]}
-            label={(d) => {
-              const value = Number(d.value) || 0;
-              return value > 0 ? `${value}${d.id === "wins" ? "W" : "L"}` : "";
-            }}
-            labelSkipHeight={0}
-            labelSkipWidth={28}
-            labelTextColor="#ffffff"
-            layout="horizontal"
-            margin={{ top: 4, right: 20, bottom: 30, left: 160 }}
-            theme={{
-              background: "transparent",
-              labels: {
-                text: {
-                  fontSize: 15,
-                  fill: "#ffffff",
-                  fontFamily: "Play, sans-serif",
-                  fontWeight: "bold",
-                },
-              },
-              text: {
-                fontSize: 15,
-                fill: "#ffffff",
-                fontFamily: "Play, sans-serif",
-                textShadow: "2px 2px 1px rgba(0, 0, 0, 1)",
-              },
-              axis: {
-                domain: {
-                  line: {
-                    stroke: "#ffffff",
-                  },
-                },
-                legend: {
-                  text: {
-                    fill: "#ffffff",
-                  },
-                },
-                ticks: {
-                  line: {
-                    stroke: "#ffffff",
-                  },
-                  text: {
-                    fill: "#ffffff",
-                  },
-                },
-              },
-              grid: {
-                line: {
-                  stroke: "#ffffff",
-                  strokeOpacity: 0.15,
-                  strokeWidth: 1,
-                },
-              },
-            }}
-          />
-        </div>
-        <h3 className="text-center mb-1 font-bold text-white text-xl mt-2">
-          MOST PLAYED:{" "}
-          {mostPlayed.map((item: any, index: number) => (
-            <span
-              key={item.originalMap}
-              style={{ color: whatColor(item.originalMap) }}
-            >
-              {item.country.split(" (")[0]}
-              {index < mostPlayed.length - 1 ? "" : ""}
-              <span className={"text-white"}>
-                {index < mostPlayed.length - 1 ? (
-                  ", "
-                ) : (
-                  <span>
-                    {" "}
-                    ({item.total} Time{item.total > 1 ? "s" : ""})
-                  </span>
-                )}
-              </span>
-            </span>
-          ))}{" "}
-          | LEAST PLAYED:{" "}
-          {leastPlayed.map((item: any, index: number) => (
-            <span
-              key={item.originalMap}
-              style={{ color: whatColor(item.originalMap) }}
-            >
-              {item.country.split(" (")[0]}
-              {index < leastPlayed.length - 1 ? "" : ""}
+    <div className="w-full font-play">
+      <div className="flex flex-wrap gap-3 mb-3">
+        {mapTag("MOST PLAYED", mostPlayed)}
+        {mapTag("LEAST PLAYED", leastPlayed)}
+      </div>
+      <div className="flex flex-col gap-2">
+        {[...processedData].reverse().map((item: any) => {
+          const image = getImageForKey(item.originalMap);
+          const wins = Number(item.wins) || 0;
+          const losses = Number(item.losses) || 0;
 
-              <span className={"text-white"}>
-                {index < leastPlayed.length - 1 ? (
-                  ", "
-                ) : (
-                  <span>
-                    {" "}
-                    ({item.total} Time{item.total > 1 ? "s" : ""})
-                  </span>
+          return (
+            <div key={item.originalMap} className="flex items-center gap-3">
+              <div className="relative w-44 h-14 flex-shrink-0 rounded-md overflow-hidden bg-zinc-800 bg-cover bg-center" style={{
+                backgroundImage: image ? `url(${image})` : undefined,
+                borderLeft: `4px solid ${whatColor(item.originalMap)}`,
+              }}>
+                <div className="absolute inset-0 bg-black/50 flex items-center justify-center text-lg font-bold text-white">
+                  {item.country}
+                </div>
+              </div>
+              <div className="flex-1 h-9 flex rounded-md overflow-hidden bg-white/10">
+                {wins > 0 && (
+                  <div
+                    className="flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-green-700"
+                    style={{ width: `${(wins / maxTotal) * 100}%` }}
+                  >
+                    {wins}W
+                  </div>
                 )}
-              </span>
-            </span>
-          ))}
-        </h3>
+                {losses > 0 && (
+                  <div
+                    className="flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-red-700"
+                    style={{ width: `${(losses / maxTotal) * 100}%` }}
+                  >
+                    {losses}L
+                  </div>
+                )}
+              </div>
+              <div className="w-24 flex-shrink-0 text-right">
+                <p className="text-lg font-bold text-white">{item.winRate}% WR</p>
+                <p className="text-sm text-zinc-400">{item.total} played</p>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
