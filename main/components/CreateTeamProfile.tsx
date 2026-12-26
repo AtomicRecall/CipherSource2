@@ -33,6 +33,16 @@ let thisSeason = 60;
 const SEASON_LOGO_STANDARD = 30;
 const SEASON_LOGO_SMALL = 23;
 
+const standingHasRecord = (entry: any) =>
+  ((Number(entry?.wins) || 0) + (Number(entry?.losses) || 0)) > 0;
+
+const seasonGroupHasRecord = (group: any) =>
+  Array.isArray(group) && group.some(standingHasRecord);
+
+const seasonHasRecord = (season: any) =>
+  Array.isArray(season?.season_standings) &&
+  season.season_standings.some(seasonGroupHasRecord);
+
 const OpenPlayerName =
   (name: any) => (event: React.MouseEvent<HTMLParagraphElement>) => {
     event.preventDefault();
@@ -382,7 +392,9 @@ export default function CreateTeamProfile() {
       const seasons = data.leagues[0].league_seasons_info
         .filter(
           (s: any) =>
-            Number(s.season_number) <= 60 && s.season_standings?.length > 0,
+            Number(s.season_number) <= 60 &&
+            s.season_standings?.length > 0 &&
+            seasonHasRecord(s),
         )
         .sort(
           (a: any, b: any) => Number(b.season_number) - Number(a.season_number),
@@ -395,6 +407,7 @@ export default function CreateTeamProfile() {
       for (const season of seasons) {
         const seenDivisions = new Set<string>();
         for (const group of season.season_standings) {
+          if (!seasonGroupHasRecord(group)) continue;
           for (const division of group) {
             if (!division || !division.division_name) continue;
             if (seenDivisions.has(division.division_name)) continue;
@@ -426,6 +439,7 @@ export default function CreateTeamProfile() {
       for (const s of data.leagues[0].league_seasons_info) {
         if (
           Number(s.season_number) <= 60 &&
+          !(s.season_standings?.length > 0 && !seasonHasRecord(s)) &&
           !seasons.some(
             (x: any) => Number(x.season_number) === Number(s.season_number),
           )
@@ -1002,6 +1016,7 @@ export default function CreateTeamProfile() {
                                   const standing = [];
 
                                   for (const poopfart of league.season_standings) {
+                                    if (!seasonGroupHasRecord(poopfart)) continue;
                                     standing.push(poopfart);
                                   }
                                   //console.log("WHAT IS THIS STANDING HERE!! ",standing);
@@ -1147,7 +1162,7 @@ export default function CreateTeamProfile() {
                                       } else {
                                         // This means the team is in Elite and some other division (Main, Adv)
                                         // console.log("POOOOOOP", league);
-                                        const divisionItems = eachDivision.map(
+                                        const divisionItems = eachDivision.filter(standingHasRecord).map(
                                           (eachdivisions: any) => {
                                             //console.log("WHAT? ", eachdivisions);
                                             const itemKey = `${baseKey} ${eachdivisions.division_name}`;

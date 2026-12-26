@@ -1,32 +1,29 @@
-# PLAN: Apply Saved Team hover/focus effects to the whole `sso-saved-name` link
+# PLAN: Exclude 0-0 seasons from the season choosing pool
 
 ## Goal
-Make the saved-team entry feel like one polished clickable card: wrap the avatar and team name inside `<a class="sso-saved-name">` and apply the hover/focus/active transition to that anchor (background, border, shadow, slide, avatar scale), rather than only recoloring the team name text.
+Seasons/divisions whose standings record is 0-0 must not appear in the ESEA season dropdown or be considered during auto-selection.
 
 ## Files
-- `main/public/src/faceit-auth.js` (edit: `renderSavedTeamsSection` row markup)
-- `main/public/src/front-end-styling.css` (edit: `.sso-saved-*` link/row styles)
+- `main/components/CreateTeamProfile.tsx` (edit: add record helpers, filter auto-select pool and dropdown groups/items)
 
 ## Steps
-1. In `main/public/src/faceit-auth.js` `renderSavedTeamsSection()` (~lines 240-264), keep creating `row`, `avatar`, `a` and `remove`, but make `a` the card containing both the avatar and a new `span.sso-saved-label`:
-   - Set `a.href = "/" + encodeURIComponent(team.team_id)` and `a.title = team.name`.
-   - Append `avatar` to `a`, then create `const label = el("span", "sso-saved-label"); label.textContent = team.name;` and append `label` to `a`.
-   - Append `a` and `remove` directly to `row` (avatar is no longer a direct child of `row`).
-2. In `main/public/src/front-end-styling.css` (~lines 1131-1160), replace the existing `.sso-saved-row`, `.sso-saved-avatar`, `.sso-saved-name` and `.sso-saved-name:hover` rules with:
-   - `.sso-saved-row`: flex, `gap: 6px`, align-items center, no background/padding, `border-radius: 6px`.
-   - `.sso-saved-name`: `flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.03); color: #fff; font-size: 0.9rem; text-decoration: none; transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;`
-   - `.sso-saved-name:visited { color: #fff; }`
-   - `.sso-saved-label`: `flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color 0.2s ease;`
-   - `.sso-saved-avatar`: keep 26px round cover image with `flex-shrink: 0` and add `transition: transform 0.2s ease, box-shadow 0.2s ease;`.
-   - `.sso-saved-name:hover, .sso-saved-name:focus-visible`: keep `color: #fff; text-decoration: none;`, add `outline: none; background: rgba(255,105,0,0.16); border-color: #FF6900; box-shadow: 0 2px 10px rgba(255,105,0,0.3); transform: translateX(2px);`.
-   - `.sso-saved-name:hover .sso-saved-label, .sso-saved-name:focus-visible .sso-saved-label { color: #FF6900; }`
-   - `.sso-saved-name:hover .sso-saved-avatar, .sso-saved-name:focus-visible .sso-saved-avatar { transform: scale(1.08); box-shadow: 0 0 0 2px rgba(255,105,0,0.7); }`
-   - `.sso-saved-name:active { transform: translateX(2px) scale(0.98); }`
-3. Leave `.sso-saved-remove` behavior intact; add `align-self: center;` if needed so the remove button stays vertically centered beside the taller link.
+1. Near the top of `main/components/CreateTeamProfile.tsx` (after the `SEASON_LOGO_SMALL` constant, ~line 34), add three helpers:
+   - `standingHasRecord(entry)`: returns `((Number(entry?.wins) || 0) + (Number(entry?.losses) || 0)) > 0`.
+   - `seasonGroupHasRecord(group)`: returns `Array.isArray(group) && group.some(standingHasRecord)`.
+   - `seasonHasRecord(season)`: returns `Array.isArray(season?.season_standings) && season.season_standings.some(seasonGroupHasRecord)`.
+2. In the auto-select effect (~lines 382-439):
+   - Add `&& seasonHasRecord(s)` to the `.filter(...)` that builds `const seasons = ...` (keep the existing `<= 60` and standings-length conditions).
+   - Inside `for (const group of season.season_standings)` (~line 397), add `if (!seasonGroupHasRecord(group)) continue;` before iterating divisions, so 0-0 groups are never passed to `teamPlayedMatchInSeason` or logged as searched.
+   - In the follow-up loop over `data.leagues[0].league_seasons_info` (~lines 426-439), exclude seasons that are 0-0 from `searchLog` (e.g., add `&& !(s.season_standings?.length > 0 && !seasonHasRecord(s))` to the `if`, or split the condition) so 0-0 seasons are not reported as "no standings/divisions listed".
+3. In the dropdown rendering (~lines 1000-1277):
+   - When building `standing` from `league.season_standings`, only push `poopfart` when `seasonGroupHasRecord(poopfart)` is true.
+   - In the `else` branch that maps `eachDivision` into `divisionItems` (~line 1150), change it to filter with `.filter(standingHasRecord)` before `.map(...)`, so any individual 0-0 stage/division entry is omitted.
+   - Keep the combined `eachDivision["0"]`/`eachDivision["1"]` branch as-is; the group-level filter above already drops combined entries where both stages are 0-0.
 
 ## Constraints
-- Keep the class names `sso-saved-name`, `sso-saved-avatar`, `sso-saved-row`, `sso-saved-remove` and the remove-button logic unchanged.
-- Do not change storage, save/remove behavior, search-result buttons, or any other files.
+- Do not change `FetchProfile.js`, data fetching, selection handling, match loading, or any other files.
+- Do not remove seasons with a nonzero record even if one stage (e.g., playoffs) is 0-0; only omit entries/groups whose combined wins + losses are 0.
+- Preserve existing dropdown keys, labels, layout, and season/division naming.
 - No new dependencies.
 
 ## Acceptance check
