@@ -245,7 +245,11 @@ function renderSavedTeamsSection() {
     avatar.alt = team.name;
     const a = el("a", "sso-saved-name");
     a.href = "/" + encodeURIComponent(team.team_id);
-    a.textContent = team.name;
+    a.title = team.name;
+    a.appendChild(avatar);
+    const label = el("span", "sso-saved-label");
+    label.textContent = team.name;
+    a.appendChild(label);
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "sso-saved-remove";
@@ -257,7 +261,6 @@ function renderSavedTeamsSection() {
       e.stopPropagation();
       removeCipherTeam(team.team_id);
     });
-    row.appendChild(avatar);
     row.appendChild(a);
     row.appendChild(remove);
     list.appendChild(row);
