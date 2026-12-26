@@ -1166,6 +1166,8 @@ function CreateStatsPage({
                           picks={Picks}
                           bans={Banned}
                           firstBans={FirstBan}
+                          secondBans={SecondBan}
+                          thirdBans={ThirdBan}
                           matchCount={bo1s.length + bo3s.length}
                         />
                       </div>
@@ -1236,6 +1238,8 @@ function CreateStatsPage({
                             picks={bo1Pick}
                             bans={bo1Banned}
                             firstBans={bo1FirstBan}
+                            secondBans={bo1SecondBan}
+                            thirdBans={bo1ThirdBan}
                             matchCount={bo1s.length}
                           />
                         </div>
@@ -1305,6 +1309,8 @@ function CreateStatsPage({
                             picks={BO3Picked}
                             bans={BO3Banned}
                             firstBans={bo3FirstBan}
+                            secondBans={bo3SecondBan}
+                            thirdBans={[]}
                             matchCount={bo3s.length}
                           />
                         </div>

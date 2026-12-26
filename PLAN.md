@@ -1,29 +1,27 @@
-# PLAN: Played / Bans / Picks filter on the map graph
+# PLAN: 1st / 2nd / 3rd bans in the map graph
 
 ## Goal
-Add a three-button filter to `MyBarCanvas` that switches the rows and tags between played, bans and picks.
+Replace the "later" ban segment with separate 1st, 2nd and 3rd ban segments, using the same data the icicle graphs use.
 
 ## Files
-- main/components/CreateBarGraph.tsx  (edit: `MyBarCanvas` only)
+- main/components/CreateBarGraph.tsx  (edit: `MyBarCanvas` props, data, Bans rows, played-mode ban text)
+- main/components/CreateStatsPage.tsx  (edit: the three `<MyBarCanvas>` usages only)
 
 ## Steps
-1. Add `"use client";` as the first line if it is missing, and `import { useState } from "react";`.
-2. At the very top of `MyBarCanvas`, before the `!data` early return, add `const [mode, setMode] = useState<"played" | "bans" | "picks">("played");`.
-3. Sort `processedData` by mode. The rows are rendered as `[...processedData].reverse()`, so keep ascending order:
-   - played: `a.total - b.total || b.banned - a.banned` (current)
-   - bans: `a.banned - b.banned || a.firstBanned - b.firstBanned`
-   - picks: `a.picked - b.picked || a.total - b.total`
-4. At the top of the returned container, add `<div className="flex justify-center gap-2 mb-3">` mapping `(["played", "bans", "picks"] as const)` to `<button type="button" key={m} onClick={() => setMode(m)} aria-pressed={mode === m} className={...}>` with labels "Played", "Bans", "Picks". Classes: `px-4 py-1 rounded-md border font-bold text-sm cursor-pointer transition-colors`, plus `bg-white text-black border-white` when active, else `bg-transparent text-white border-white/30 hover:bg-white/10`.
-5. Tags container shows only the tags for the mode: played → MOST PLAYED and LEAST PLAYED; bans → MOST BANNED; picks → MOST PICKED. When the `topBy` result is empty in bans or picks mode, render `<p className="text-zinc-400">No bans recorded</p>` or `No picks recorded` instead of the tag.
-6. In each row keep the picture part unchanged and switch the other parts on `mode`:
-   - played: the current bar, win-rate/played block and Picked/Banned/First ban column, unchanged.
-   - bans: bar has two segments scaled by `Math.max(matchCount, 1)`: `item.firstBanned` (`bg-orange-800`, text `{n} first`) and `item.banned - item.firstBanned` (`bg-orange-600`, text `{n} later`), each rendered only when > 0. Stats block: `{rate(item.banned)}% ban` and `{item.banned} banned`.
-   - picks: one segment `item.picked` (`bg-sky-700`, text `{n} picked`), same scaling, rendered only when > 0. Stats block: `{rate(item.picked)}% pick` and `{item.picked} picked`.
-   - bans and picks: in place of the Picked/Banned column show `<div className="w-44 flex-shrink-0 text-sm font-bold text-zinc-400">` with `Record: {Number(item.wins) || 0}W {Number(item.losses) || 0}L`.
+1. In CreateStatsPage.tsx add props to each `<MyBarCanvas>`:
+   - combined card (~line 1164): `secondBans={SecondBan} thirdBans={ThirdBan}`
+   - BO1 card (~line 1230): `secondBans={bo1SecondBan} thirdBans={bo1ThirdBan}`
+   - BO3 card (~line 1299): `secondBans={bo3SecondBan} thirdBans={[]}`
+2. In CreateBarGraph.tsx add `secondBans = []` and `thirdBans = []` to the `MyBarCanvas` props, typed `any[]` and optional, like `firstBans`.
+3. Where `processedData` is built, add `secondBanned: countFor(secondBans, item.country)` and `thirdBanned: countFor(thirdBans, item.country)`.
+4. In bans mode, replace the two bar segments (`first` and `later`) with three, each scaled by `Math.max(matchCount, 1)`, rendered only when its count > 0, with a `title` attribute equal to its text:
+   - `item.firstBanned`: `bg-orange-800`, text `{n} 1st`
+   - `item.secondBanned`: `bg-orange-600`, text `{n} 2nd`
+   - `item.thirdBanned`: `bg-amber-600`, text `{n} 3rd`
+5. In played mode, replace the `First ban: {item.firstBanned}` line with `1st {item.firstBanned} · 2nd {item.secondBanned} · 3rd {item.thirdBanned}`, keeping its classes and adding `whitespace-nowrap`.
 
 ## Constraints
-- Only edit main/components/CreateBarGraph.tsx.
-- Keep the `MyBarCanvas` name and props, `whatColor`, `mapTag` styling, and the "No data available!" fallback.
+- Only edit the two files listed; do not change how CreateStatsPage counts bans, or CreateIcicleGraph.tsx.
 - No new dependencies.
 
 ## Acceptance check

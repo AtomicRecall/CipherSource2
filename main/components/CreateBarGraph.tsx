@@ -33,12 +33,16 @@ export const MyBarCanvas = ({
   picks = [],
   bans = [],
   firstBans = [],
+  secondBans = [],
+  thirdBans = [],
   matchCount = 0,
 }: {
   data: any;
   picks?: any[];
   bans?: any[];
   firstBans?: any[];
+  secondBans?: any[];
+  thirdBans?: any[];
   matchCount?: number;
 }) => {
   // console.log("MyBarCanvas received data:", data);
@@ -79,6 +83,8 @@ export const MyBarCanvas = ({
       picked: countFor(picks, item.country),
       banned: countFor(bans, item.country),
       firstBanned: countFor(firstBans, item.country),
+      secondBanned: countFor(secondBans, item.country),
+      thirdBanned: countFor(thirdBans, item.country),
     };
   });
   processedData.sort((a: any, b: any) => {
@@ -237,7 +243,10 @@ export const MyBarCanvas = ({
                     <p className="text-orange-300">
                       Banned {rate(item.banned)}% ({item.banned})
                     </p>
-                    <p className="text-zinc-400">First ban: {item.firstBanned}</p>
+                    <p className="text-zinc-400 whitespace-nowrap">
+                      1st {item.firstBanned} · 2nd {item.secondBanned} · 3rd{" "}
+                      {item.thirdBanned}
+                    </p>
                   </div>
                 </>
               ) : mode === "bans" ? (
@@ -250,17 +259,27 @@ export const MyBarCanvas = ({
                           width: `${(item.firstBanned / Math.max(matchCount, 1)) * 100}%`,
                         }}
                       >
-                        {item.firstBanned} first
+                        {item.firstBanned} 1st
                       </div>
                     )}
-                    {item.banned - item.firstBanned > 0 && (
+                    {item.secondBanned > 0 && (
                       <div
                         className="flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-orange-600"
                         style={{
-                          width: `${((item.banned - item.firstBanned) / Math.max(matchCount, 1)) * 100}%`,
+                          width: `${(item.secondBanned / Math.max(matchCount, 1)) * 100}%`,
                         }}
                       >
-                        {item.banned - item.firstBanned} later
+                        {item.secondBanned} 2nd
+                      </div>
+                    )}
+                    {item.thirdBanned > 0 && (
+                      <div
+                        className="flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-amber-600"
+                        style={{
+                          width: `${(item.thirdBanned / Math.max(matchCount, 1)) * 100}%`,
+                        }}
+                      >
+                        {item.thirdBanned} 3rd
                       </div>
                     )}
                   </div>
