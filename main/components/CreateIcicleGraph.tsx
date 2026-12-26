@@ -97,11 +97,6 @@ function getImageForKey(map: string): string | null {
   }
 }
 
-// SVG <pattern> ids must be valid + unique per document. Map names (e.g. "de_dust2")
-// are already safe, but we sanitize defensively in case a caller passes something odd.
-const getMapPatternId = (mapname: string): string =>
-  `icicle-map-image-${mapname.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-
 // Transform ban data into icicle graph format
 // Helper: compute total numeric value for a node (summing children when value is undefined)
 const computeNodeValue = (node: IcicleData): number => {
@@ -594,6 +589,106 @@ const CreateIcicleGraph: React.FC<CreateIcicleGraphProps> = ({
 
   const clipPrefix = useId().replace(/[^a-zA-Z0-9_-]/g, "");
 
+  const isBans = type === "bans";
+  const themeColors = {
+    accent: isBans ? "#ef4444" : "#22c55e",
+    accentBorder: isBans ? "rgba(239, 68, 68, 0.7)" : "rgba(34, 197, 94, 0.7)",
+    frameBorder: isBans ? "rgba(239, 68, 68, 0.45)" : "rgba(34, 197, 94, 0.45)",
+    imageTint: isBans ? "rgba(185, 28, 28, 0.22)" : "rgba(21, 128, 61, 0.22)",
+    rootFill: isBans ? "#5f1515" : "#14532d",
+    labelText: isBans ? "BANS" : "PICKS",
+    badgeBg: isBans ? "rgba(185, 28, 28, 0.22)" : "rgba(21, 128, 61, 0.22)",
+  };
+
+  const mapImagesLayer: {
+    (nodes: readonly any[]): JSX.Element;
+  } = ({ nodes }) => (
+    <g pointerEvents="none">
+      <defs>
+        {nodes.map((node, index) => {
+          const { x, y, width, height } = node.rect;
+
+          if (!node || node.isVisible === false || width <= 0 || height <= 0) {
+            return null;
+          }
+
+          const clipId = `${clipPrefix}-img-${index}`;
+
+          return (
+            <clipPath key={clipId} id={clipId}>
+              <rect x={x} y={y} width={width} height={height} rx={3} ry={3} />
+            </clipPath>
+          );
+        })}
+      </defs>
+      {nodes.map((node, index) => {
+        const { x, y, width, height } = node.rect;
+
+        if (!node || node.isVisible === false || width <= 0 || height <= 0) {
+          return null;
+        }
+
+        const mapName = node.data?.name || "";
+        const imageUrl = getImageForKey(mapName);
+        const clipId = `${clipPrefix}-img-${index}`;
+
+        if (imageUrl) {
+          return (
+            <g key={clipId} clipPath={`url(#${clipId})`} pointerEvents="none">
+              <image
+                href={imageUrl}
+                x={x}
+                y={y}
+                width={width}
+                height={height}
+                preserveAspectRatio="xMidYMid slice"
+              />
+              <rect
+                x={x}
+                y={y}
+                width={width}
+                height={height}
+                fill={themeColors.imageTint}
+              />
+              <rect
+                x={x + 0.5}
+                y={y + 0.5}
+                width={Math.max(0, width - 1)}
+                height={Math.max(0, height - 1)}
+                rx={3}
+                ry={3}
+                fill="none"
+                stroke={themeColors.accentBorder}
+                strokeWidth={1.25}
+              />
+            </g>
+          );
+        }
+
+        // root node (no map name): crisp inner border only
+        if (!mapName) {
+          return (
+            <g key={clipId} pointerEvents="none">
+              <rect
+                x={x + 0.5}
+                y={y + 0.5}
+                width={Math.max(0, width - 1)}
+                height={Math.max(0, height - 1)}
+                rx={3}
+                ry={3}
+                fill="none"
+                stroke={themeColors.accentBorder}
+                strokeWidth={1.5}
+              />
+            </g>
+          );
+        }
+
+        return null;
+      })}
+    </g>
+  );
+
   const clippedLabelsLayer: {
     (nodes: readonly any[]): JSX.Element;
   } = ({ nodes }) => (
@@ -646,7 +741,9 @@ const CreateIcicleGraph: React.FC<CreateIcicleGraphProps> = ({
                 height={pillH}
                 rx={3}
                 ry={3}
-                fill="rgba(0, 0, 0, 0.55)"
+                fill="rgba(0, 0, 0, 0.58)"
+                stroke={themeColors.accentBorder}
+                strokeWidth={0.75}
               />
               <text
                 x={0}
@@ -672,31 +769,9 @@ const CreateIcicleGraph: React.FC<CreateIcicleGraphProps> = ({
   );
 
   const icicleLayers = useMemo(
-    () => ["rects" as const, clippedLabelsLayer],
-    [clippedLabelsLayer],
+    () => ["rects" as const, mapImagesLayer, clippedLabelsLayer],
+    [mapImagesLayer, clippedLabelsLayer],
   );
-
-  // Collect the unique map images actually referenced in this tree, so we only
-  // define the <pattern> elements we need (and don't request images for maps
-  // that aren't in play this season / this data set).
-  const mapImageEntries = useMemo(() => {
-    const seen = new Set<string>();
-    const entries: { name: string; url: string }[] = [];
-
-    const walk = (node: IcicleData) => {
-      if (node.name && !seen.has(node.name)) {
-        seen.add(node.name);
-        const url = getImageForKey(node.name);
-
-        if (url) entries.push({ name: node.name, url });
-      }
-      node.children?.forEach(walk);
-    };
-
-    walk(icicleData);
-
-    return entries;
-  }, [icicleData]);
 
   // scroll/ wheel zoom state
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -948,17 +1023,63 @@ const CreateIcicleGraph: React.FC<CreateIcicleGraphProps> = ({
 
   return (
     <div
-      ref={wrapperRef}
       style={{
-        height: (type==="bans")?"300px":"150px",
-        width: "100%",
-        overflow: "auto",
-        touchAction: "none",
-        position: "relative",
+        border: `1px solid ${themeColors.frameBorder}`,
+        borderLeft: `4px solid ${themeColors.accent}`,
+        borderRadius: 8,
+        overflow: "hidden",
       }}
-      onMouseLeave={() => setLastMouse(null)}
-      onMouseMove={(e) => setLastMouse({ x: e.clientX, y: e.clientY })}
     >
+      <div
+        style={{
+          padding: "4px 10px",
+          background: themeColors.badgeBg,
+          borderBottom: `1px solid ${themeColors.frameBorder}`,
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+        }}
+      >
+        <span
+          style={{
+            color: themeColors.accent,
+            fontWeight: "bold",
+            fontSize: 14,
+          }}
+        >
+          {type === "bans" ? "✕" : "✓"}
+        </span>
+        <span
+          style={{
+            color: themeColors.accent,
+            fontWeight: "bold",
+            textTransform: "uppercase",
+            fontSize: 12,
+          }}
+        >
+          {themeColors.labelText}
+        </span>
+        <span
+          style={{
+            color: "rgba(255, 255, 255, 0.65)",
+            fontSize: 12,
+          }}
+        >
+          {type === "bans" ? "Maps excluded" : "Maps selected"}
+        </span>
+      </div>
+      <div
+        ref={wrapperRef}
+        style={{
+          height: (type==="bans")?"300px":"150px",
+          width: "100%",
+          overflow: "auto",
+          touchAction: "none",
+          position: "relative",
+        }}
+        onMouseLeave={() => setLastMouse(null)}
+        onMouseMove={(e) => setLastMouse({ x: e.clientX, y: e.clientY })}
+      >
       <div
         ref={innerRef}
         style={{
@@ -966,44 +1087,18 @@ const CreateIcicleGraph: React.FC<CreateIcicleGraphProps> = ({
           height: "100%",
         }}
       >
-        {/* Hidden defs-only SVG. `fill: url(#id)` resolves document-wide, so
-            these patterns can be referenced from the separate <svg> that
-            ResponsiveIcicle renders internally. */}
-        <svg width={0} height={0} style={{ position: "absolute" }} aria-hidden="true">
-          <defs>
-            {mapImageEntries.map(({ name, url }) => (
-              <pattern
-                key={name}
-                id={getMapPatternId(name)}
-                patternUnits="objectBoundingBox"
-                patternContentUnits="objectBoundingBox"
-                width={1}
-                height={1}
-              >
-                <image
-                  href={url}
-                  x={0}
-                  y={0}
-                  width={1}
-                  height={1}
-                  preserveAspectRatio="xMidYMid slice"
-                />
-              </pattern>
-            ))}
-          </defs>
-        </svg>
         <ResponsiveIcicle
           borderRadius={3}
           borderWidth={-1}
           colors={(node: any) => {
             const mapName = node.data?.name || "";
-            const imageUrl = getImageForKey(mapName);
 
-            // fall back to the flat color for anything without a known map image
-            // (the root node, or a map we don't have a screenshot for)
-            return imageUrl
-              ? `url(#${getMapPatternId(mapName)})`
-              : whatColor(mapName);
+            // root node: solid theme base color; maps with a screenshot render
+            // "#1a1a1a" underneath the real pixel-space map image layer; anything
+            // else falls back to the flat map color.
+            if (!mapName) return themeColors.rootFill;
+
+            return getImageForKey(mapName) ? "#1a1a1a" : whatColor(mapName);
           }}
           data={useMemo(() => {
             let d: IcicleData = icicleData;
@@ -1303,6 +1398,7 @@ const CreateIcicleGraph: React.FC<CreateIcicleGraphProps> = ({
         />
       </div>
     </div>
+  </div>
   );
 };
 

@@ -1171,7 +1171,7 @@ function CreateStatsPage({
 
                 {PickData.length > 0 && (
                   <div className="w-full mb-4 max-w-10xl mx-auto">
-                    <div className="p-4 bg-cumground rounded-lg">
+                    <div className="p-4 bg-cumground rounded-lg border border-green-500/40 border-l-4 border-l-green-500">
                       <div style={{ position: "relative", marginBottom: 8 }}>
                         <h3
                           className="font-bold text-white text-xl"
@@ -1181,7 +1181,7 @@ function CreateStatsPage({
                             color: "white",
                           }}
                         >
-                          BO1+BO3 <span className="text-green">Picks</span>
+                          BO1+BO3 <span className="text-green">Picks</span> <span className="ml-2 inline-block align-middle rounded bg-green-500/20 border border-green-500/50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-green-400">Pick Rate</span>
                         </h3>
                       </div>
                       <div className=" h-full">
@@ -1202,7 +1202,7 @@ function CreateStatsPage({
                 )}
                 {Banned.length > 0 && (
                   <div className="w-full mb-4 max-w-10xl mx-auto">
-                    <div className="p-4 bg-cumground rounded-lg">
+                    <div className="p-4 bg-cumground rounded-lg border border-red-500/40 border-l-4 border-l-red-500">
                       <div style={{ position: "relative", marginBottom: 8 }}>
                         <h3
                           className="font-bold text-white text-xl"
@@ -1212,7 +1212,7 @@ function CreateStatsPage({
                             color: "white",
                           }}
                         >
-                          BO1+BO3 <span className="text-red">Bans</span>
+                          BO1+BO3 <span className="text-red">Bans</span> <span className="ml-2 inline-block align-middle rounded bg-red-500/20 border border-red-500/50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-red-400">Ban Rate</span>
                         </h3>
                       </div>
                       <div className=" h-full">
@@ -1260,7 +1260,7 @@ function CreateStatsPage({
                   </div>
                   {bo1PickData.length > 0 && (
                     <div className="w-full mb-4 max-w-10xl mx-auto">
-                      <div className="p-4 bg-cumground rounded-lg">
+                      <div className="p-4 bg-cumground rounded-lg border border-green-500/40 border-l-4 border-l-green-500">
                         <div style={{ position: "relative", marginBottom: 8 }}>
                           <h3
                             className="font-bold text-white text-xl"
@@ -1270,7 +1270,7 @@ function CreateStatsPage({
                               color: "white",
                             }}
                           >
-                            BO1 <span className="text-green">Picks</span>
+                            BO1 <span className="text-green">Picks</span> <span className="ml-2 inline-block align-middle rounded bg-green-500/20 border border-green-500/50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-green-400">Pick Rate</span>
                           </h3>
                         </div>
                         <div className=" h-full">
@@ -1292,7 +1292,7 @@ function CreateStatsPage({
                   {/* Icicle Graph Section for BO1 Bans */}
                   {bo1FirstBanData.length > 0 && (
                     <div className="w-full mb-4 max-w-10xl mx-auto">
-                      <div className="p-4 bg-cumground rounded-lg">
+                      <div className="p-4 bg-cumground rounded-lg border border-red-500/40 border-l-4 border-l-red-500">
                         <div style={{ position: "relative", marginBottom: 8 }}>
                           <h3
                             className="font-bold text-white text-xl"
@@ -1302,7 +1302,7 @@ function CreateStatsPage({
                               color: "white",
                             }}
                           >
-                            BO1 <span className="text-red">Bans</span>
+                            BO1 <span className="text-red">Bans</span> <span className="ml-2 inline-block align-middle rounded bg-red-500/20 border border-red-500/50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-red-400">Ban Rate</span>
                           </h3>
                         </div>
                         <div className=" h-full">
@@ -1352,9 +1352,9 @@ function CreateStatsPage({
                   {bo3FirstPickData.length > 0 && (
                     // console.log("BO3 FIRST BAN DATA ", bo3FirstBanData),
                     <div className="w-full mb-4 max-w-10xl mx-auto">
-                      <div className="p-4 bg-cumground rounded-lg">
+                      <div className="p-4 bg-cumground rounded-lg border border-green-500/40 border-l-4 border-l-green-500">
                         <h3 className="text-center mb-4 font-bold text-white text-xl">
-                          BO3 <span className="text-green">Picks</span>
+                          BO3 <span className="text-green">Picks</span> <span className="ml-2 inline-block align-middle rounded bg-green-500/20 border border-green-500/50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-green-400">Pick Rate</span>
                         </h3>
                         <div className="w-full h-full">
                           <CreateIcicleGraph
@@ -1372,9 +1372,9 @@ function CreateStatsPage({
                   {/* Icicle Graph Section for BO3 Bans */}
                   {bo3FirstBanData.length > 0 && (
                     <div className="w-full mb-4 max-w-10xl mx-auto">
-                      <div className="p-4 bg-cumground rounded-lg overflow-hidden">
+                      <div className="p-4 bg-cumground rounded-lg overflow-hidden border border-red-500/40 border-l-4 border-l-red-500">
                         <h3 className="text-center mb-4 font-bold text-white text-xl">
-                          BO3 <span className="text-red">Bans</span>
+                          BO3 <span className="text-red">Bans</span> <span className="ml-2 inline-block align-middle rounded bg-red-500/20 border border-red-500/50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-red-400">Ban Rate</span>
                         </h3>
                         <div className="w-full h-full">
                           <CreateIcicleGraph
