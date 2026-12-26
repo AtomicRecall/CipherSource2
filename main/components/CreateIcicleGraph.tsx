@@ -594,7 +594,6 @@ const CreateIcicleGraph: React.FC<CreateIcicleGraphProps> = ({
     accent: isBans ? "#ef4444" : "#22c55e",
     accentBorder: isBans ? "rgba(239, 68, 68, 0.7)" : "rgba(34, 197, 94, 0.7)",
     frameBorder: isBans ? "rgba(239, 68, 68, 0.45)" : "rgba(34, 197, 94, 0.45)",
-    imageTint: isBans ? "rgba(185, 28, 28, 0.22)" : "rgba(21, 128, 61, 0.22)",
     rootFill: isBans ? "#5f1515" : "#14532d",
     labelText: isBans ? "BANS" : "PICKS",
     badgeBg: isBans ? "rgba(185, 28, 28, 0.22)" : "rgba(21, 128, 61, 0.22)",
@@ -642,13 +641,6 @@ const CreateIcicleGraph: React.FC<CreateIcicleGraphProps> = ({
                 width={width}
                 height={height}
                 preserveAspectRatio="xMidYMid slice"
-              />
-              <rect
-                x={x}
-                y={y}
-                width={width}
-                height={height}
-                fill={themeColors.imageTint}
               />
               <rect
                 x={x + 0.5}
@@ -1024,8 +1016,6 @@ const CreateIcicleGraph: React.FC<CreateIcicleGraphProps> = ({
   return (
     <div
       style={{
-        border: `1px solid ${themeColors.frameBorder}`,
-        borderLeft: `4px solid ${themeColors.accent}`,
         borderRadius: 8,
         overflow: "hidden",
       }}
@@ -1034,7 +1024,9 @@ const CreateIcicleGraph: React.FC<CreateIcicleGraphProps> = ({
         style={{
           padding: "4px 10px",
           background: themeColors.badgeBg,
-          borderBottom: `1px solid ${themeColors.frameBorder}`,
+          border: `1px solid ${themeColors.frameBorder}`,
+          borderLeft: `4px solid ${themeColors.accent}`,
+          borderRadius: 8,
           display: "flex",
           alignItems: "center",
           gap: 8,
