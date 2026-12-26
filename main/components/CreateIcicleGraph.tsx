@@ -1,5 +1,5 @@
 import { ResponsiveIcicle } from "@nivo/icicle";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 interface MapStats {
@@ -503,6 +503,69 @@ const formatMapName = (raw: string) => {
     .join(" ");
 };
 
+// Fit an icicle node label strictly inside its rect: scales font down,
+// rotates -90 inside tall narrow boxes, truncates with ellipsis when needed.
+function fitIcicleLabel(text: string, boxW: number, boxH: number) {
+  const trimmed = text.trim();
+
+  if (!trimmed) return null;
+
+  const padX = 6;
+  const padY = 4;
+  const availW = Math.max(0, boxW - padX * 2);
+  const availH = Math.max(0, boxH - padY * 2);
+
+  let rotate: number;
+  let maxLineLen: number;
+  let maxCrossSize: number;
+
+  if (boxW < boxH * 0.7 && boxW >= 14 && boxH >= 28) {
+    rotate = -90;
+    maxLineLen = availH;
+    maxCrossSize = availW;
+  } else {
+    rotate = 0;
+    maxLineLen = availW;
+    maxCrossSize = availH;
+  }
+
+  if (maxLineLen < 12 || maxCrossSize < 10) return null;
+
+  const charFactor = 0.58;
+  const minFontSize = 9;
+  const maxFontSize = 16;
+
+  const maxFitByHeight = maxCrossSize * 0.85;
+  const maxFitByWidth = maxLineLen / (trimmed.length * charFactor);
+  let fontSize = Math.floor(Math.min(maxFontSize, maxFitByHeight, maxFitByWidth));
+
+  if (fontSize >= minFontSize) {
+    return {
+      text: trimmed,
+      fontSize,
+      rotate,
+      estWidth: trimmed.length * fontSize * charFactor,
+    };
+  }
+
+  fontSize = Math.min(minFontSize, Math.floor(maxFitByHeight));
+
+  if (fontSize < 8) return null;
+
+  const maxChars = Math.floor(maxLineLen / (fontSize * charFactor));
+
+  if (maxChars < 3) return null;
+
+  const truncated = trimmed.slice(0, maxChars - 1).trimEnd() + "…";
+
+  return {
+    text: truncated,
+    fontSize,
+    rotate,
+    estWidth: truncated.length * fontSize * charFactor,
+  };
+}
+
 const CreateIcicleGraph: React.FC<CreateIcicleGraphProps> = ({
   bannedData,
   firstBanData,
@@ -527,6 +590,90 @@ const CreateIcicleGraph: React.FC<CreateIcicleGraphProps> = ({
     type,
     season,
     activeMaps,
+  );
+
+  const clipPrefix = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+
+  const clippedLabelsLayer: {
+    (nodes: readonly any[]): JSX.Element;
+  } = ({ nodes }) => (
+    <g pointerEvents="none">
+      <defs>
+        {nodes.map((node, index) => {
+          const { x, y, width, height } = node.rect;
+
+          if (!node || node.isVisible === false || width <= 0 || height <= 0) {
+            return null;
+          }
+
+          const clipId = `${clipPrefix}-${index}`;
+
+          return (
+            <clipPath key={clipId} id={clipId}>
+              <rect x={x} y={y} width={width} height={height} rx={3} ry={3} />
+            </clipPath>
+          );
+        })}
+      </defs>
+      {nodes.map((node, index) => {
+        if (!node || node.isVisible === false || node.rect.width <= 0 || node.rect.height <= 0) {
+          return null;
+        }
+
+        const { x, y, width, height } = node.rect;
+        const clipId = `${clipPrefix}-${index}`;
+
+        const rawText = String(node.data?.label || node.data?.id || "");
+        const fit = fitIcicleLabel(rawText, width, height);
+
+        if (!fit) return null;
+
+        const cx = x + width / 2;
+        const cy = y + height / 2;
+        const pillW = Math.max(0, Math.min(fit.estWidth + 8, (fit.rotate ? height : width) - 4));
+        const pillH = Math.max(0, Math.min(fit.fontSize + 4, (fit.rotate ? width : height) - 2));
+        const transform = fit.rotate
+          ? `translate(${cx}, ${cy}) rotate(${fit.rotate})`
+          : `translate(${cx}, ${cy})`;
+
+        return (
+          <g key={clipId} clipPath={`url(#${clipId})`}>
+            <g transform={transform}>
+              <rect
+                x={-(pillW / 2)}
+                y={-(pillH / 2)}
+                width={pillW}
+                height={pillH}
+                rx={3}
+                ry={3}
+                fill="rgba(0, 0, 0, 0.55)"
+              />
+              <text
+                x={0}
+                y={0}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontFamily="Play, sans-serif"
+                fontSize={fit.fontSize}
+                fontWeight={600}
+                fill="#ffffff"
+                stroke="rgba(0, 0, 0, 0.85)"
+                strokeWidth={2.5}
+                strokeLinejoin="round"
+                paintOrder="stroke fill"
+              >
+                {fit.text}
+              </text>
+            </g>
+          </g>
+        );
+      })}
+    </g>
+  );
+
+  const icicleLayers = useMemo(
+    () => ["rects" as const, clippedLabelsLayer],
+    [clippedLabelsLayer],
   );
 
   // Collect the unique map images actually referenced in this tree, so we only
@@ -878,11 +1025,12 @@ const CreateIcicleGraph: React.FC<CreateIcicleGraphProps> = ({
 
             return d;
           }, [icicleData, mapScales, pathScales])}
-          enableLabels={true}
+          enableLabels={false}
           label={(node: any) => node?.data?.label || node?.data?.id || ""}
           labelAlign="center"
           labelRotation={0}
           labelTextColor="#020202ff"
+          layers={icicleLayers}
           margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
           motionConfig={{
             mass: 1,
@@ -895,11 +1043,11 @@ const CreateIcicleGraph: React.FC<CreateIcicleGraphProps> = ({
           theme={{
             labels: {
               text: {
-                fontSize: 18,
+                fontSize: 14,
                 fill: "#ffffff",
                 fontFamily: "Play, sans-serif",
                 fontWeight: "600",
-                filter: "drop-shadow(0 0px 1px #ffffff)",
+                filter: "none",
               },
             },
           }}
