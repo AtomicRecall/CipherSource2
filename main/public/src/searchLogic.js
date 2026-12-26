@@ -43,6 +43,43 @@ function extractFaceitMatchId(input){
     return ismatchID ? ismatchID[0] : null;
 }
 
+function wireSaveTeamButton(button, team) {
+    const team_id = String(team.team_id || team.teamId || team.id || "");
+    const name = team.name || team.team_name || "";
+    const avatar = team.avatar || "";
+    button.dataset.teamId = team_id;
+    function sync() {
+        const api = window.CipherSavedTeams;
+        if (!api || typeof api.isSaved !== "function") return;
+        const saved = api.isSaved(team_id);
+        if (saved) {
+            button.classList.add("is-saved");
+            button.textContent = "✓";
+        } else {
+            button.classList.remove("is-saved");
+            button.textContent = "+";
+        }
+        if (api.isLoggedIn && api.isLoggedIn()) {
+            button.title = saved ? "Saved to your teams" : "Save team";
+            button.setAttribute("aria-label", saved ? "Saved to your teams" : "Save team");
+        } else {
+            button.title = "Log in to save team";
+            button.setAttribute("aria-label", "Log in to save team");
+        }
+    }
+    button._syncSaveState = sync;
+    button.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const api = window.CipherSavedTeams;
+        if (api && typeof api.saveTeam === "function") {
+            api.saveTeam({ team_id: team_id, name: name, avatar: avatar });
+        }
+        sync();
+    });
+    sync();
+}
+
 function enableSearchInput(){
     try { document.getElementById("searchText").disabled = false; } catch(e){}
     
@@ -266,6 +303,7 @@ window.ClickSearch = async function ClickSearch(input){
                         addtodatabasebutton.textContent = "+";
                         addtodatabasebutton.position = "absolute";
                         addtodatabasebutton.classList.add("addtodatabase");
+                        wireSaveTeamButton(addtodatabasebutton, { team_id: team.team_id, name: data.name, avatar: data.avatar });
                     buttonsAndShit.prepend(playerPicturesAndShit);
                 encompassingDivider.appendChild(buttonsAndShit);
                 buttonsAndShit.after(faceitButton);

@@ -10,6 +10,7 @@ Current task: none.
 
 ## Done log
 (local model: append finished tasks)
+- Saved Teams on SSO card + search-result "+" buttons: `main/public/src/faceit-auth.js` adds `currentFaceitData`, localStorage saved-teams helpers scoped by FACEIT `player_id`, `renderSavedTeamsSection()` (`.sso-saved-teams` under `#sso-profile`), `window.CipherSavedTeams` API, wired into `renderLoggedIn`/`renderLoggedOut`; `main/public/src/searchLogic.js` adds `wireSaveTeamButton` wired to `ClickSearch` result `+` button; `main/public/src/RAMENISEVENMORESTUPID.js` wires it in `processTeamData` (guarded); `main/public/src/front-end-styling.css` appends `.sso-saved-*` and `.addtodatabase.is-saved` styles; logged-out `+` prompts login; build passes.
 - SSO card: added two-week upcoming match calendar (`formatDateKey`/`renderMatchCalendar` in `main/public/src/faceit-auth.js`, rendered after `teamBlock`; `.sso-calendar*` styles in `main/public/src/front-end-styling.css`); build passes.
 - SSO card: flag beside bold larger nickname in `.sso-name-wrap` next to `.sso-nickname`, removed `Player ID` stat row (`main/public/src/faceit-auth.js`, `main/public/src/front-end-styling.css`); build passes.
 - Setup: created Brain.md, STATE.md, CLAUDE.md.

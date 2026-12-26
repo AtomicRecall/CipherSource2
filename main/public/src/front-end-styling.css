@@ -1102,3 +1102,90 @@ h3{
   color: #bbb;
   margin-top: 6px;
 }
+
+/* Saved teams section */
+.sso-saved-teams {
+  margin-top: 10px;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.37);
+  border-radius: 8px;
+}
+.sso-saved-title {
+  font-weight: bold;
+  color: #fff;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+.sso-saved-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.sso-saved-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 6px;
+}
+.sso-saved-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #444;
+  flex-shrink: 0;
+}
+.sso-saved-name {
+  color: #fff;
+  text-decoration: none;
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+.sso-saved-name:hover {
+  color: #FF6900;
+  text-decoration: underline;
+}
+.sso-saved-remove {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sso-saved-remove:hover {
+  background: #FF6900;
+  color: #000;
+}
+.sso-saved-empty {
+  color: #bbb;
+  font-size: 0.8rem;
+  margin-top: 4px;
+}
+.addtodatabase.is-saved {
+  background-color: #FF6900 !important;
+  color: #000 !important;
+}
+.addtodatabase.is-saved:hover {
+  background-color: #FF6900 !important;
+}

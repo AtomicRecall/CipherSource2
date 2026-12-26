@@ -143,9 +143,138 @@ function renderMatchCalendar(matches) {
   return calendar;
 }
 
+let currentFaceitData = null;
+
+function savedTeamsStorageKey() {
+  const id = (currentFaceitData && currentFaceitData.player && currentFaceitData.player.player_id) || "guest";
+  return "cipher_saved_teams_v1:" + id;
+}
+function loadSavedTeams() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(savedTeamsStorageKey()) || "[]");
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (t) { return t && t.team_id; });
+  } catch (e) {
+    return [];
+  }
+}
+function persistSavedTeams(teams) {
+  try {
+    localStorage.setItem(savedTeamsStorageKey(), JSON.stringify(teams));
+  } catch (e) {}
+}
+function normalizeSavedTeam(team) {
+  return {
+    team_id: String(team.team_id || team.teamId || team.id || ""),
+    name: team.name || team.team_name || "Unnamed team",
+    avatar: team.avatar || ""
+  };
+}
+function isCipherTeamSaved(teamId) {
+  const id = String(teamId);
+  return loadSavedTeams().some(function (t) { return String(t.team_id) === id; });
+}
+function promptCipherLogin() {
+  if (typeof window.showSSOOverlay === "function") {
+    window.showSSOOverlay();
+    return;
+  }
+  const overlay = document.getElementById("sso-overlay");
+  if (overlay) {
+    overlay.style.display = "flex";
+    overlay.classList.add("sso-overlay-active");
+    overlay.setAttribute("aria-hidden", "false");
+  }
+}
+function saveCipherTeam(team) {
+  if (!currentFaceitData || currentFaceitData.loggedIn !== true) {
+    promptCipherLogin();
+    return false;
+  }
+  const n = normalizeSavedTeam(team);
+  if (!n.team_id) return false;
+  const teams = loadSavedTeams();
+  if (teams.some(function (t) { return String(t.team_id) === n.team_id; })) return false;
+  teams.push(n);
+  persistSavedTeams(teams);
+  renderSavedTeamsSection();
+  syncSaveButtons();
+  return true;
+}
+function removeCipherTeam(teamId) {
+  const id = String(teamId);
+  const teams = loadSavedTeams().filter(function (t) { return String(t.team_id) !== id; });
+  persistSavedTeams(teams);
+  renderSavedTeamsSection();
+  syncSaveButtons();
+}
+function syncSaveButtons() {
+  document.querySelectorAll(".addtodatabase").forEach(function (btn) {
+    if (typeof btn._syncSaveState === "function") btn._syncSaveState();
+  });
+}
+function renderSavedTeamsSection() {
+  const profile = document.getElementById("sso-profile");
+  if (!profile) return;
+  let section = profile.querySelector(".sso-saved-teams");
+  if (!section) {
+    section = el("div", "sso-saved-teams");
+    const logoutBtn = document.getElementById("sso-logout-btn");
+    if (logoutBtn) {
+      logoutBtn.parentNode.insertBefore(section, logoutBtn);
+    } else {
+      profile.appendChild(section);
+    }
+  }
+  section.innerHTML = "";
+  const title = el("div", "sso-saved-title");
+  title.textContent = "SAVED TEAMS";
+  section.appendChild(title);
+  const teams = loadSavedTeams();
+  if (teams.length === 0) {
+    const empty = el("div", "sso-saved-empty");
+    empty.textContent = "No saved teams yet. Search for a team and click + to save it.";
+    section.appendChild(empty);
+    return;
+  }
+  const list = el("ul", "sso-saved-list");
+  teams.forEach(function (team) {
+    const row = el("li", "sso-saved-row");
+    const avatar = el("img", "sso-saved-avatar");
+    avatar.src = team.avatar || "/images/DEFAULT.jpg";
+    avatar.alt = team.name;
+    const a = el("a", "sso-saved-name");
+    a.href = "/" + encodeURIComponent(team.team_id);
+    a.textContent = team.name;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "sso-saved-remove";
+    remove.textContent = "×";
+    remove.title = "Remove";
+    remove.setAttribute("aria-label", "Remove " + team.name);
+    remove.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      removeCipherTeam(team.team_id);
+    });
+    row.appendChild(avatar);
+    row.appendChild(a);
+    row.appendChild(remove);
+    list.appendChild(row);
+  });
+  section.appendChild(list);
+}
+window.CipherSavedTeams = {
+  isSaved: isCipherTeamSaved,
+  saveTeam: saveCipherTeam,
+  removeTeam: removeCipherTeam,
+  isLoggedIn: function () { return !!(currentFaceitData && currentFaceitData.loggedIn === true); }
+};
+
 function renderLoggedIn(data) {
   const player = data.player || {};
   const team = data.team || null;
+  currentFaceitData = data;
 
   const card = document.querySelector(".sso-card");
   if (!card) return;
@@ -349,6 +478,8 @@ function renderLoggedIn(data) {
     profile.appendChild(noTeam);
   }
 
+  renderSavedTeamsSection();
+
   const logoutBtn = document.getElementById("sso-logout-btn");
   if (!logoutBtn) {
     const btn = document.createElement("button");
@@ -361,9 +492,11 @@ function renderLoggedIn(data) {
   } else {
     logoutBtn.disabled = false;
   }
+  syncSaveButtons();
 }
 
 function renderLoggedOut() {
+  currentFaceitData = null;
   const overlay = document.getElementById("sso-overlay");
   if (overlay) overlay.classList.remove("sso-logged-in");
 

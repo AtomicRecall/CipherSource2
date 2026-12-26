@@ -468,6 +468,9 @@ function processTeamData(teamData, teamId) {
         addtodatabasebutton.textContent = '+';
         addtodatabasebutton.position = 'absolute';
         addtodatabasebutton.classList.add('addtodatabase');
+        if (typeof wireSaveTeamButton === 'function') {
+            wireSaveTeamButton(addtodatabasebutton, { team_id: teamId, name: teamData.name, avatar: teamData.avatar });
+        }
         buttonsAndShit.prepend(playerPicturesAndShit);
         encompassingDivider.appendChild(buttonsAndShit);
         buttonsAndShit.after(faceitButton);
