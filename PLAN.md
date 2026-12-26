@@ -1,22 +1,24 @@
-# PLAN: One loading state while the newest played season is found
+# PLAN: More legible Maps Played graph
 
 ## Goal
-On first load of a team profile, show only loading UI from the moment the profile arrives until the newest played season is selected and loaded. No "Choose ESEA Season" text or placeholder card during the search.
+Make the horizontal "Maps Played" bar chart easy to read: taller rows, darker bars, short labels, fewer gridlines, and maps sorted by times played.
 
 ## Files
-- main/components/CreateTeamProfile.tsx  (edit: new state, auto-select effect, three render spots)
+- main/components/CreateBarGraph.tsx  (edit: `MyBarCanvas` only)
 
 ## Steps
-1. Next to `const [navLoading, setNavLoading] = useState(false);` (~line 247), add `const [isFindingSeason, setIsFindingSeason] = useState(true);` and, on a line after all the `useState` declarations near it, `const isSeasonPending = isFindingSeason && selectedKeys.size === 0;`.
-2. In the "Auto-select thisSeason" `useEffect` (~line 352), split the first `if`: keep `if (!data?.leagues?.[0]?.league_seasons_info) return;`, then add `if (selectedKeys.size !== 0) { setIsFindingSeason(false); return; }`.
-3. In the same effect, at the end of the async IIFE, after the whole `if (foundSeason) { ... } else { ... }` block (~line 449), add `setIsFindingSeason(false);`. Do not add an `await` between the `trySelectSeasonAndDivision` calls and this line.
-4. In the season dropdown `Button` (~line 965), replace the `"Choose ESEA Season"` fallback with: `isSeasonPending ? (<svg className="animate-spin h-5 w-5 text-white" ...>) : ("Choose ESEA Season")`. Copy the `<svg>` with its `circle` and `path` from the spinner in the same button (~lines 937-956) and add `aria-label="Loading season"` to it.
-5. At ~line 1416, change `{navLoading ? (` to `{navLoading || isSeasonPending ? (` so `MatchNavbarSkeleton` shows during the search.
-6. On `<CreateStatsPage>` (~line 1462), change to `isLoading={navLoading || isSeasonPending}` and `needsPlaceholder={needsPlaceholder && !isSeasonPending}`.
+1. After `processedData` is built, sort it ascending by total with `processedData.sort((a: any, b: any) => a.total - b.total);` (the horizontal Nivo bar draws the first item at the bottom, so the most played map ends up on top).
+2. In the `processedData` map, change the returned `country` to `` `${processedName} (${total}) · ${winRate}%` ``, where `const winRate = total > 0 ? Math.round(((Number(item.wins) || 0) / total) * 100) : 0;`. The existing `item.country.split(" (")[0]` in the MOST/LEAST PLAYED text must keep working.
+3. Replace the `tickValues` logic (the `MAX_TICK_COUNT` block) with at most about 10 integer ticks: `const step = Math.max(1, Math.ceil(maxTotal / 10));` then `const tickValues = Array.from({ length: Math.floor(maxTotal / step) + 1 }, (_, i) => i * step);`.
+4. Replace `minHeight`, `maxHeight`, `heightPerMap` and `calculatedHeight` with `const chartHeight = Math.max(160, data.length * 44 + 40);`.
+5. Fix the wrapper divs: remove the fixed `height: 300px` from the outer div (keep `width`), and put only `<ResponsiveBar>` inside a `<div style={{ height: chartHeight }}>`. Move the "Maps Played" `h3` above that div, and keep the MOST/LEAST PLAYED `h3` below it with an added `mt-2` class.
+6. On `ResponsiveBar`: set `colors={["#15803d", "#b91c1c"]}`, `padding={0.2}`, `margin={{ top: 4, right: 20, bottom: 30, left: 160 }}`, `labelSkipWidth={28}`.
+7. Replace the whole `label` function with: `label={(d) => { const value = Number(d.value) || 0; return value > 0 ? `${value}${d.id === "wins" ? "W" : "L"}` : ""; }}`.
+8. In `theme`: set `text.fontSize` and `labels.text.fontSize` to 15, and `grid.line.strokeOpacity` to 0.15.
 
 ## Constraints
-- Only edit main/components/CreateTeamProfile.tsx.
-- Do not change the season search order, `teamPlayedMatchInSeason`, `handleSelectionChange`, or any element ids/classes.
+- Only edit main/components/CreateBarGraph.tsx.
+- Keep the component's export name, props, `whatColor`, and the "No data available!" fallback.
 - No new dependencies.
 
 ## Acceptance check

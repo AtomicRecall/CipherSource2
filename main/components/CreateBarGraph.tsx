@@ -39,14 +39,16 @@ export const MyBarCanvas = ({ data }: { data: any }) => {
       item.country?.replace(/^de_/, "").substring(0, 1).toUpperCase() +
         item.country?.replace(/^de_/, "").substring(1) || item.country;
     const total = (Number(item.wins) || 0) + (Number(item.losses) || 0);
+    const winRate = total > 0 ? Math.round(((Number(item.wins) || 0) / total) * 100) : 0;
 
     return {
       ...item,
-      country: `${processedName} (${total})`,
+      country: `${processedName} (${total}) · ${winRate}%`,
       originalMap: item.country,
       total: total,
     };
   });
+  processedData.sort((a: any, b: any) => a.total - b.total);
 
   // Compute max total (wins + losses or provided totalPlayed) to drive dynamic grid/ticks
   const getTotal = (item: any) => {
@@ -60,32 +62,11 @@ export const MyBarCanvas = ({ data }: { data: any }) => {
   };
 
   const maxTotal = Math.max(...processedData.map(getTotal), 0);
-  // Prefer ticks for every integer (0..maxTotal). If maxTotal is very large, fall back to a step.
-  const MAX_TICK_COUNT = 200; // safety cap to avoid creating excessively large arrays
-  let tickValues: number[];
-
-  if (maxTotal <= MAX_TICK_COUNT) {
-    tickValues = Array.from({ length: maxTotal + 1 }, (_, i) => i);
-  } else {
-    // Fallback: create up to MAX_TICK_COUNT ticks by stepping
-    const step = Math.ceil(maxTotal / MAX_TICK_COUNT);
-
-    tickValues = Array.from(
-      { length: Math.floor(maxTotal / step) + 1 },
-      (_, i) => i * step,
-    );
-    if (tickValues[tickValues.length - 1] < maxTotal) tickValues.push(maxTotal);
-  }
+  const step = Math.max(1, Math.ceil(maxTotal / 10));
+  const tickValues = Array.from({ length: Math.floor(maxTotal / step) + 1 }, (_, i) => i * step);
 
   // Dynamic sizing based on number of maps
-  const mapCount = data.length;
-  const minHeight = 200; // Minimum height for 1-2 maps
-  const maxHeight = 600; // Maximum height for many maps
-  const heightPerMap = 40; // Height per map
-  const calculatedHeight = Math.min(
-    maxHeight,
-    Math.max(minHeight, mapCount * heightPerMap),
-  );
+  const chartHeight = Math.max(160, data.length * 44 + 40);
   // console.log("organize infofr", processedData);
   let mostPlayed: any = [];
   let leastPlayed: any = [];
@@ -114,11 +95,11 @@ export const MyBarCanvas = ({ data }: { data: any }) => {
   return (
     <div className="flex">
       {/* Bar Graph */}
-      <div className="" style={{ height: `${300}px`, width: widthPercentage }}>
-        <div style={{ height: `${260}px`, flex: 1 }}>
-          <h3 className="text-center mb-1 font-bold text-white text-xl">
-            Maps Played
-          </h3>
+      <div style={{ width: widthPercentage }}>
+        <h3 className="text-center mb-1 font-bold text-white text-xl">
+          Maps Played
+        </h3>
+        <div style={{ height: chartHeight }}>
           <ResponsiveBar
             axisBottom={{
               tickSize: 5,
@@ -138,7 +119,8 @@ export const MyBarCanvas = ({ data }: { data: any }) => {
               tickValues: [],
             }}
             borderColor={{ from: "color", modifiers: [["darker", 1.6]] }}
-            colors={["#22c55e", "#ef4444"]} // Green for wins, red for losses
+            colors={["#15803d", "#b91c1c"]}
+            padding={0.2}
             data={processedData}
             enableGridX={true}
             enableGridY={false}
@@ -147,65 +129,26 @@ export const MyBarCanvas = ({ data }: { data: any }) => {
             indexBy="country"
             keys={["wins", "losses"]}
             label={(d) => {
-              const wins = Number(d.data.wins) || 0;
-              const losses = Number(d.data.losses) || 0;
-              const totalPlayed = Number(d.data.totalPlayed) || wins + losses;
-              // console.log('Label function called:', { id: d.id, data: d.data, totalPlayed });
-
-              // If no data, don't show any text
-              if (totalPlayed === 0) {
-                return "";
-              }
-
-              // Show win rate on wins bar only if > 0%
-              if (d.id === "wins") {
-                const winRate =
-                  totalPlayed > 0 ? Math.round((wins / totalPlayed) * 100) : 0;
-
-                if (winRate > 0) {
-                  const result = `WR: ${winRate}%`;
-
-                  //  console.log('Wins case:', result);
-                  return result;
-                }
-
-                return "";
-              }
-
-              // Show number of losses on losses bar only if > 0
-              if (d.id === "losses") {
-                const lossesNum = losses;
-
-                if (lossesNum > 0) {
-                  const result = `L: ${lossesNum}`;
-
-                  // console.log('Losses case:', result);
-                  return result;
-                }
-
-                return "";
-              }
-
-              // console.log('No match case, returning empty');
-              return "";
+              const value = Number(d.value) || 0;
+              return value > 0 ? `${value}${d.id === "wins" ? "W" : "L"}` : "";
             }}
             labelSkipHeight={0}
-            labelSkipWidth={0}
+            labelSkipWidth={28}
             labelTextColor="#ffffff"
             layout="horizontal"
-            margin={{ top: 0, right: 20, bottom: 80, left: 90 }}
+            margin={{ top: 4, right: 20, bottom: 30, left: 160 }}
             theme={{
               background: "transparent",
               labels: {
                 text: {
-                  fontSize: 14,
+                  fontSize: 15,
                   fill: "#ffffff",
                   fontFamily: "Play, sans-serif",
                   fontWeight: "bold",
                 },
               },
               text: {
-                fontSize: 14,
+                fontSize: 15,
                 fill: "#ffffff",
                 fontFamily: "Play, sans-serif",
                 textShadow: "2px 2px 1px rgba(0, 0, 0, 1)",
@@ -233,14 +176,14 @@ export const MyBarCanvas = ({ data }: { data: any }) => {
               grid: {
                 line: {
                   stroke: "#ffffff",
-                  strokeOpacity: 0.4,
+                  strokeOpacity: 0.15,
                   strokeWidth: 1,
                 },
               },
             }}
           />
         </div>
-        <h3 className="text-center mb-1 font-bold text-white text-xl">
+        <h3 className="text-center mb-1 font-bold text-white text-xl mt-2">
           MOST PLAYED:{" "}
           {mostPlayed.map((item: any, index: number) => (
             <span
