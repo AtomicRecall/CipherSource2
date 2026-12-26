@@ -5,7 +5,6 @@ import React from "react";
 import { siteConfig } from "../config/site";
 
 import { MyBarCanvas } from "./CreateBarGraph";
-import CreateIcicleGraph from "./CreateIcicleGraph";
 
 import StatsSkeleton from "@/components/StatsSkeleton";
 
@@ -263,7 +262,6 @@ function CreateStatsPage({
   bo3Lost = [];
 
   //console.log("NO FUCKING WAY ", stats);
-  const bo1ResetZoomRef = React.useRef<(() => void) | null>(null);
 
   /* Each of these arrays will have an object like this pushed to them:
       {"map_name" : "number"}
@@ -1177,44 +1175,6 @@ function CreateStatsPage({
                   </div>
                 </div>
 
-                {PickData.length > 0 && (
-                  <div className="w-full mb-4 max-w-10xl mx-auto">
-                    <div className="p-4 bg-cumground rounded-lg">
-                      <div className=" h-full">
-                        <CreateIcicleGraph
-                          bannedData={Picks}
-                          bo1FirstBanTeamAData={[]}
-                          bo1FirstBanTeamBData={[]}
-                          firstBanData={bo3FirstPick}
-                          resetZoomRef={undefined}
-                          season={58}
-                          secondBanData={bo3SecondPick}
-                          thirdBanData={LeftOverPick}
-                          type={"picks"}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-                {Banned.length > 0 && (
-                  <div className="w-full mb-4 max-w-10xl mx-auto">
-                    <div className="p-4 bg-cumground rounded-lg">
-                      <div className=" h-full">
-                        <CreateIcicleGraph
-                          bannedData={Banned}
-                          bo1FirstBanTeamAData={FirstBanTeamA}
-                          bo1FirstBanTeamBData={FirstBanTeamB}
-                          firstBanData={FirstBan}
-                          resetZoomRef={undefined}
-                          season={58}
-                          secondBanData={SecondBan}
-                          thirdBanData={ThirdBan}
-                          type={"bans"}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
               </Card>
             ) : null}
 
@@ -1250,45 +1210,6 @@ function CreateStatsPage({
                       </div>
                     </div>
                   </div>
-                  {bo1PickData.length > 0 && (
-                    <div className="w-full mb-4 max-w-10xl mx-auto">
-                      <div className="p-4 bg-cumground rounded-lg">
-                        <div className=" h-full">
-                          <CreateIcicleGraph
-                            bannedData={bo1Pick}
-                            bo1FirstBanTeamAData={[]}
-                            bo1FirstBanTeamBData={[]}
-                            firstBanData={[]}
-                            resetZoomRef={bo1ResetZoomRef}
-                            season={58}
-                            secondBanData={[]}
-                            thirdBanData={[]}
-                            type={"picks"}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                  {/* Icicle Graph Section for BO1 Bans */}
-                  {bo1FirstBanData.length > 0 && (
-                    <div className="w-full mb-4 max-w-10xl mx-auto">
-                      <div className="p-4 bg-cumground rounded-lg">
-                        <div className=" h-full">
-                          <CreateIcicleGraph
-                            bannedData={bo1Banned}
-                            bo1FirstBanTeamAData={bo1FirstBanTeamA}
-                            bo1FirstBanTeamBData={bo1FirstBanTeamB}
-                            firstBanData={bo1FirstBan}
-                            resetZoomRef={bo1ResetZoomRef}
-                            season={58}
-                            secondBanData={bo1SecondBan}
-                            thirdBanData={bo1ThirdBan}
-                            type={"bans"}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </div>
               </Card>
             ) : null}
@@ -1323,44 +1244,6 @@ function CreateStatsPage({
                       </div>
                     </div>
                   </div>
-
-                  {/* Icicle Graph Section for BO3 Bans */}
-                  {bo3FirstPickData.length > 0 && (
-                    // console.log("BO3 FIRST BAN DATA ", bo3FirstBanData),
-                    <div className="w-full mb-4 max-w-10xl mx-auto">
-                      <div className="p-4 bg-cumground rounded-lg">
-                        <div className="w-full h-full">
-                          <CreateIcicleGraph
-                            bannedData={BO3Picked}
-                            firstBanData={bo3FirstPick}
-                            season={58}
-                            secondBanData={bo3SecondPick}
-                            thirdBanData={bo3ThirdPick}
-                            type={"picks"}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                  {/* Icicle Graph Section for BO3 Bans */}
-                  {bo3FirstBanData.length > 0 && (
-                    <div className="w-full mb-4 max-w-10xl mx-auto">
-                      <div className="p-4 bg-cumground rounded-lg overflow-hidden">
-                        <div className="w-full h-full">
-                          <CreateIcicleGraph
-                            bannedData={BO3Banned}
-                            bo1FirstBanTeamAData={bo3FirstBanTeamA}
-                            bo1FirstBanTeamBData={bo3FirstBanTeamB}
-                            firstBanData={bo3FirstBan}
-                            season={58}
-                            secondBanData={bo3SecondBan}
-                            thirdBanData={[]} // BO3 typically only has first and second bans
-                            type={"bans"}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </div>
               </Card>
             ) : null}
