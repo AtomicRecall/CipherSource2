@@ -1,3 +1,5 @@
+"use client";
+import { useState } from "react";
 import { getImageForKey } from "./CreateIcicleGraph";
 
 function whatColor(mapname: string): string {
@@ -41,6 +43,8 @@ export const MyBarCanvas = ({
 }) => {
   // console.log("MyBarCanvas received data:", data);
 
+  const [mode, setMode] = useState<"played" | "bans" | "picks">("played");
+
   if (!data || data.length === 0) {
     return <div className="text-white text-center">No data available!</div>;
   }
@@ -77,7 +81,12 @@ export const MyBarCanvas = ({
       firstBanned: countFor(firstBans, item.country),
     };
   });
-  processedData.sort((a: any, b: any) => a.total - b.total || b.banned - a.banned);
+  processedData.sort((a: any, b: any) => {
+    if (mode === "played") return a.total - b.total || b.banned - a.banned;
+    if (mode === "bans")
+      return a.banned - b.banned || a.firstBanned - b.firstBanned;
+    return a.picked - b.picked || a.total - b.total;
+  });
 
   const maxTotal = Math.max(...processedData.map((i: any) => i.total), 1);
   // console.log("organize infofr", processedData);
@@ -142,11 +151,42 @@ export const MyBarCanvas = ({
 
   return (
     <div className="w-full font-play">
+      <div className="flex justify-center gap-2 mb-3">
+        {(["played", "bans", "picks"] as const).map((m) => (
+          <button
+            type="button"
+            key={m}
+            onClick={() => setMode(m)}
+            aria-pressed={mode === m}
+            className={`px-4 py-1 rounded-md border font-bold text-sm cursor-pointer transition-colors ${
+              mode === m
+                ? "bg-white text-black border-white"
+                : "bg-transparent text-white border-white/30 hover:bg-white/10"
+            }`}
+          >
+            {m === "played" ? "Played" : m === "bans" ? "Bans" : "Picks"}
+          </button>
+        ))}
+      </div>
       <div className="flex flex-wrap gap-3 mb-3">
-        {mapTag("MOST PLAYED", mostPlayed, "total")}
-        {mapTag("LEAST PLAYED", leastPlayed, "total")}
-        {mapTag("MOST PICKED", topBy("picked"), "picked")}
-        {mapTag("MOST BANNED", topBy("banned"), "banned")}
+        {mode === "played" ? (
+          <>
+            {mapTag("MOST PLAYED", mostPlayed, "total")}
+            {mapTag("LEAST PLAYED", leastPlayed, "total")}
+          </>
+        ) : mode === "bans" ? (
+          topBy("banned").length > 0 ? (
+            mapTag("MOST BANNED", topBy("banned"), "banned")
+          ) : (
+            <p className="text-zinc-400">No bans recorded</p>
+          )
+        ) : (
+          topBy("picked").length > 0 ? (
+            mapTag("MOST PICKED", topBy("picked"), "picked")
+          ) : (
+            <p className="text-zinc-400">No picks recorded</p>
+          )
+        )}
       </div>
       <div className="flex flex-col gap-2">
         {[...processedData].reverse().map((item: any) => {
@@ -164,39 +204,97 @@ export const MyBarCanvas = ({
                   {item.country}
                 </div>
               </div>
-              <div className="flex-1 h-9 flex rounded-md overflow-hidden bg-white/10">
-                {wins > 0 && (
-                  <div
-                    className="flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-green-700"
-                    style={{ width: `${(wins / maxTotal) * 100}%` }}
-                  >
-                    {wins}W
+              {mode === "played" ? (
+                <>
+                  <div className="flex-1 h-9 flex rounded-md overflow-hidden bg-white/10">
+                    {wins > 0 && (
+                      <div
+                        className="flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-green-700"
+                        style={{ width: `${(wins / maxTotal) * 100}%` }}
+                      >
+                        {wins}W
+                      </div>
+                    )}
+                    {losses > 0 && (
+                      <div
+                        className="flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-red-700"
+                        style={{ width: `${(losses / maxTotal) * 100}%` }}
+                      >
+                        {losses}L
+                      </div>
+                    )}
                   </div>
-                )}
-                {losses > 0 && (
-                  <div
-                    className="flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-red-700"
-                    style={{ width: `${(losses / maxTotal) * 100}%` }}
-                  >
-                    {losses}L
+                  <div className="w-24 flex-shrink-0 text-right">
+                    <p className="text-lg font-bold text-white">
+                      {item.total === 0 ? "—" : `${item.winRate}% WR`}
+                    </p>
+                    <p className="text-sm text-zinc-400">{item.total} played</p>
                   </div>
-                )}
-              </div>
-              <div className="w-24 flex-shrink-0 text-right">
-                <p className="text-lg font-bold text-white">
-                  {item.total === 0 ? "—" : `${item.winRate}% WR`}
-                </p>
-                <p className="text-sm text-zinc-400">{item.total} played</p>
-              </div>
-              <div className="w-44 flex-shrink-0 text-sm font-bold">
-                <p className="text-sky-300">
-                  Picked {rate(item.picked)}% ({item.picked})
-                </p>
-                <p className="text-orange-300">
-                  Banned {rate(item.banned)}% ({item.banned})
-                </p>
-                <p className="text-zinc-400">First ban: {item.firstBanned}</p>
-              </div>
+                  <div className="w-44 flex-shrink-0 text-sm font-bold">
+                    <p className="text-sky-300">
+                      Picked {rate(item.picked)}% ({item.picked})
+                    </p>
+                    <p className="text-orange-300">
+                      Banned {rate(item.banned)}% ({item.banned})
+                    </p>
+                    <p className="text-zinc-400">First ban: {item.firstBanned}</p>
+                  </div>
+                </>
+              ) : mode === "bans" ? (
+                <>
+                  <div className="flex-1 h-9 flex rounded-md overflow-hidden bg-white/10">
+                    {item.firstBanned > 0 && (
+                      <div
+                        className="flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-orange-800"
+                        style={{
+                          width: `${(item.firstBanned / Math.max(matchCount, 1)) * 100}%`,
+                        }}
+                      >
+                        {item.firstBanned} first
+                      </div>
+                    )}
+                    {item.banned - item.firstBanned > 0 && (
+                      <div
+                        className="flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-orange-600"
+                        style={{
+                          width: `${((item.banned - item.firstBanned) / Math.max(matchCount, 1)) * 100}%`,
+                        }}
+                      >
+                        {item.banned - item.firstBanned} later
+                      </div>
+                    )}
+                  </div>
+                  <div className="w-24 flex-shrink-0 text-right">
+                    <p className="text-lg font-bold text-white">{rate(item.banned)}% ban</p>
+                    <p className="text-sm text-zinc-400">{item.banned} banned</p>
+                  </div>
+                  <div className="w-44 flex-shrink-0 text-sm font-bold text-zinc-400">
+                    Record: {Number(item.wins) || 0}W {Number(item.losses) || 0}L
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex-1 h-9 flex rounded-md overflow-hidden bg-white/10">
+                    {item.picked > 0 && (
+                      <div
+                        className="flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-sky-700"
+                        style={{
+                          width: `${(item.picked / Math.max(matchCount, 1)) * 100}%`,
+                        }}
+                      >
+                        {item.picked} picked
+                      </div>
+                    )}
+                  </div>
+                  <div className="w-24 flex-shrink-0 text-right">
+                    <p className="text-lg font-bold text-white">{rate(item.picked)}% pick</p>
+                    <p className="text-sm text-zinc-400">{item.picked} picked</p>
+                  </div>
+                  <div className="w-44 flex-shrink-0 text-sm font-bold text-zinc-400">
+                    Record: {Number(item.wins) || 0}W {Number(item.losses) || 0}L
+                  </div>
+                </>
+              )}
             </div>
           );
         })}
