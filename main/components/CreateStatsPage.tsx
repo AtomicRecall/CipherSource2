@@ -1163,6 +1163,10 @@ function CreateStatsPage({
                       <div className="bg-cumground rounded-lg -mx-4">
                         <MyBarCanvas
                           data={transformMapsDataForBarChart(Played, W, L)}
+                          picks={Picks}
+                          bans={Banned}
+                          firstBans={FirstBan}
+                          matchCount={bo1s.length + bo3s.length}
                         />
                       </div>
                     </div>
@@ -1229,6 +1233,10 @@ function CreateStatsPage({
                               bo1Won,
                               bo1Lost,
                             )}
+                            picks={bo1Pick}
+                            bans={bo1Banned}
+                            firstBans={bo1FirstBan}
+                            matchCount={bo1s.length}
                           />
                         </div>
                       </div>
@@ -1294,6 +1302,10 @@ function CreateStatsPage({
                               bo3Won,
                               bo3Lost,
                             )}
+                            picks={BO3Picked}
+                            bans={BO3Banned}
+                            firstBans={bo3FirstBan}
+                            matchCount={bo3s.length}
                           />
                         </div>
                       </div>

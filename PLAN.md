@@ -1,32 +1,33 @@
-# PLAN: Maps Played rows with map pictures
+# PLAN: Picks and bans in the map rows
 
 ## Goal
-In `MyBarCanvas`, remove the "Maps Played" title, show MOST PLAYED and LEAST PLAYED as picture tags at the top, and replace the Nivo chart with readable rows that each show the map picture.
+Each `MyBarCanvas` row also shows the selected team's pick rate, ban rate and first-ban count for that map. Add MOST PICKED and MOST BANNED picture tags.
 
 ## Files
-- main/components/CreateIcicleGraph.tsx  (edit: export `getImageForKey` only)
-- main/components/CreateBarGraph.tsx  (edit: `MyBarCanvas`)
+- main/components/CreateBarGraph.tsx  (edit: `MyBarCanvas` props, data, rows, tags)
+- main/components/CreateStatsPage.tsx  (edit: the three `<MyBarCanvas>` usages only)
 
 ## Steps
-1. In CreateIcicleGraph.tsx line 73, change `function getImageForKey` to `export function getImageForKey`.
-2. In CreateBarGraph.tsx, replace the `ResponsiveBar` import with `import { getImageForKey } from "./CreateIcicleGraph";`.
-3. In the `processedData` map, set `country: processedName` and add `winRate` as its own field (keep `originalMap`, `total`, the sort, and the `winRate` calculation).
-4. Delete `getTotal`, `tickValues`, `step`, `chartHeight` and `widthPercentage`. Keep `maxTotal` as `const maxTotal = Math.max(...processedData.map((i: any) => i.total), 1);`. Keep the `mostPlayed` / `leastPlayed` loop.
-5. Above `return`, add a helper `const mapTag = (title: string, items: any[]) => (...)` rendering:
-   - outer `<div className="flex-1 min-w-[260px] rounded-lg border border-white/20 p-2">` containing `<p className="text-sm font-bold tracking-widest text-zinc-300 mb-1">{title}</p>` and a `<div className="flex flex-wrap gap-2">`.
-   - for each item (key `item.originalMap`): `<div className="relative flex-1 min-w-[140px] h-20 rounded-md overflow-hidden bg-zinc-800 bg-cover bg-center" style={{ backgroundImage: image ? `url(${image})` : undefined, borderBottom: `4px solid ${whatColor(item.originalMap)}` }}>` where `const image = getImageForKey(item.originalMap);`.
-   - inside it: `<div className="absolute inset-0 bg-black/55 flex flex-col items-center justify-center">` with the name (`item.country`, `text-xl font-bold text-white`) and `{item.total} Time{item.total === 1 ? "" : "s"}` (`text-sm text-white`).
-6. Replace the whole returned JSX with a `<div className="w-full font-play">` containing:
-   - `<div className="flex flex-wrap gap-3 mb-3">{mapTag("MOST PLAYED", mostPlayed)}{mapTag("LEAST PLAYED", leastPlayed)}</div>`
-   - `<div className="flex flex-col gap-2">` mapping `[...processedData].reverse()` to one row each (key `item.originalMap`): `<div className="flex items-center gap-3">`.
-7. Each row has three parts, in order:
-   - picture: `<div className="relative w-44 h-14 flex-shrink-0 rounded-md overflow-hidden bg-zinc-800 bg-cover bg-center">` with the same `backgroundImage` and a `borderLeft: 4px solid whatColor(...)`; inside, `<div className="absolute inset-0 bg-black/50 flex items-center justify-center text-lg font-bold text-white">{item.country}</div>`.
-   - bar: `<div className="flex-1 h-9 flex rounded-md overflow-hidden bg-white/10">` with two child divs, wins (`bg-green-700`) and losses (`bg-red-700`), each with `style={{ width: `${(count / maxTotal) * 100}%` }}`, class `flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden`, text `${count}W` / `${count}L`, rendered only when `count > 0` (`count` is `Number(item.wins) || 0` or `Number(item.losses) || 0`).
-   - stats: `<div className="w-24 flex-shrink-0 text-right">` with `<p className="text-lg font-bold text-white">{item.winRate}% WR</p>` and `<p className="text-sm text-zinc-400">{item.total} played</p>`.
+1. In CreateStatsPage.tsx add these props to each `<MyBarCanvas>`, keeping `data` as is:
+   - combined card (~line 1164, data from `Played, W, L`): `picks={Picks} bans={Banned} firstBans={FirstBan} matchCount={bo1s.length + bo3s.length}`
+   - BO1 card (~line 1226): `picks={bo1Pick} bans={bo1Banned} firstBans={bo1FirstBan} matchCount={bo1s.length}`
+   - BO3 card (~line 1291): `picks={BO3Picked} bans={BO3Banned} firstBans={bo3FirstBan} matchCount={bo3s.length}`
+2. In CreateBarGraph.tsx change the signature to `({ data, picks = [], bans = [], firstBans = [], matchCount = 0 }: { data: any; picks?: any[]; bans?: any[]; firstBans?: any[]; matchCount?: number })`.
+3. Before building `processedData`, add `const countFor = (list: any[], map: string) => Number(list.find((m: any) => m.map_name === map)?.count) || 0;` and `const rate = (n: number) => (matchCount > 0 ? Math.round((n / matchCount) * 100) : 0);`.
+4. Include unplayed maps: `const extraMaps = Array.from(new Set<string>([...picks, ...bans].map((m: any) => m.map_name))).filter((map) => !data.some((d: any) => d.country === map));` and `const allMaps = [...data, ...extraMaps.map((map) => ({ country: map, wins: 0, losses: 0 }))];`. Build `processedData` from `allMaps` instead of `data`, adding the fields `picked: countFor(picks, item.country)`, `banned: countFor(bans, item.country)`, `firstBanned: countFor(firstBans, item.country)`.
+5. Change the sort to `processedData.sort((a: any, b: any) => a.total - b.total || b.banned - a.banned);` (the rows are already rendered reversed).
+6. Make the `mostPlayed` / `leastPlayed` loop iterate only `processedData.filter((i: any) => i.total > 0)`.
+7. After that loop add `const topBy = (key: "picked" | "banned") => { const max = Math.max(0, ...processedData.map((i: any) => i[key])); return max > 0 ? processedData.filter((i: any) => i[key] === max) : []; };`.
+8. Give `mapTag` a third parameter `valueKey: "total" | "picked" | "banned"` and show `item[valueKey]` with the same "Time"/"Times" wording. Pass `"total"` for MOST/LEAST PLAYED, and add `{mapTag("MOST PICKED", topBy("picked"), "picked")}{mapTag("MOST BANNED", topBy("banned"), "banned")}` to the same flex-wrap container.
+9. In each row, after the win-rate/played block, add `<div className="w-44 flex-shrink-0 text-sm font-bold">` containing:
+   - `<p className="text-sky-300">Picked {rate(item.picked)}% ({item.picked})</p>`
+   - `<p className="text-orange-300">Banned {rate(item.banned)}% ({item.banned})</p>`
+   - `<p className="text-zinc-400">First ban: {item.firstBanned}</p>`
+10. In the row's win-rate text, show `—` instead of `{item.winRate}% WR` when `item.total === 0`.
 
 ## Constraints
-- Only edit the two files listed; in CreateIcicleGraph.tsx change nothing but the `export` keyword.
-- Keep the `MyBarCanvas` name and props, `whatColor`, and the "No data available!" fallback.
+- Only edit the two files listed; do not change how CreateStatsPage counts picks and bans, or the icicle graphs.
+- Keep the `MyBarCanvas` name, `whatColor`, and the "No data available!" fallback.
 - No new dependencies.
 
 ## Acceptance check

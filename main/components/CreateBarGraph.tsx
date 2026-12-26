@@ -26,15 +26,40 @@ function whatColor(mapname: string): string {
       return "#ffffffff";
   }
 }
-export const MyBarCanvas = ({ data }: { data: any }) => {
+export const MyBarCanvas = ({
+  data,
+  picks = [],
+  bans = [],
+  firstBans = [],
+  matchCount = 0,
+}: {
+  data: any;
+  picks?: any[];
+  bans?: any[];
+  firstBans?: any[];
+  matchCount?: number;
+}) => {
   // console.log("MyBarCanvas received data:", data);
 
   if (!data || data.length === 0) {
     return <div className="text-white text-center">No data available!</div>;
   }
 
+  const countFor = (list: any[], map: string) =>
+    Number(list.find((m: any) => m.map_name === map)?.count) || 0;
+  const rate = (n: number) =>
+    matchCount > 0 ? Math.round((n / matchCount) * 100) : 0;
+
+  const extraMaps = Array.from(
+    new Set<string>([...picks, ...bans].map((m: any) => m.map_name)),
+  ).filter((map) => !data.some((d: any) => d.country === map));
+  const allMaps = [
+    ...data,
+    ...extraMaps.map((map) => ({ country: map, wins: 0, losses: 0 })),
+  ];
+
   // Process data to remove de_ prefix from map names and add total
-  const processedData = data.map((item: any) => {
+  const processedData = allMaps.map((item: any) => {
     const processedName =
       item.country?.replace(/^de_/, "").substring(0, 1).toUpperCase() +
         item.country?.replace(/^de_/, "").substring(1) || item.country;
@@ -47,9 +72,12 @@ export const MyBarCanvas = ({ data }: { data: any }) => {
       originalMap: item.country,
       total: total,
       winRate: winRate,
+      picked: countFor(picks, item.country),
+      banned: countFor(bans, item.country),
+      firstBanned: countFor(firstBans, item.country),
     };
   });
-  processedData.sort((a: any, b: any) => a.total - b.total);
+  processedData.sort((a: any, b: any) => a.total - b.total || b.banned - a.banned);
 
   const maxTotal = Math.max(...processedData.map((i: any) => i.total), 1);
   // console.log("organize infofr", processedData);
@@ -58,7 +86,7 @@ export const MyBarCanvas = ({ data }: { data: any }) => {
   let maxCount = 0;
   let minCount = Infinity;
 
-  for (const item of processedData) {
+  for (const item of processedData.filter((i: any) => i.total > 0)) {
     const total = item.total;
 
     if (total > maxCount) {
@@ -74,7 +102,16 @@ export const MyBarCanvas = ({ data }: { data: any }) => {
       leastPlayed.push(item);
     }
   }
-  const mapTag = (title: string, items: any[]) => (
+  const topBy = (key: "picked" | "banned") => {
+    const max = Math.max(0, ...processedData.map((i: any) => i[key]));
+    return max > 0 ? processedData.filter((i: any) => i[key] === max) : [];
+  };
+
+  const mapTag = (
+    title: string,
+    items: any[],
+    valueKey: "total" | "picked" | "banned",
+  ) => (
     <div className="flex-1 min-w-[260px] rounded-lg border border-white/20 p-2">
       <p className="text-sm font-bold tracking-widest text-zinc-300 mb-1">{title}</p>
       <div className="flex flex-wrap gap-2">
@@ -93,7 +130,7 @@ export const MyBarCanvas = ({ data }: { data: any }) => {
               <div className="absolute inset-0 bg-black/55 flex flex-col items-center justify-center">
                 <span className="text-xl font-bold text-white">{item.country}</span>
                 <span className="text-sm text-white">
-                  {item.total} Time{item.total === 1 ? "" : "s"}
+                  {item[valueKey]} Time{item[valueKey] === 1 ? "" : "s"}
                 </span>
               </div>
             </div>
@@ -106,8 +143,10 @@ export const MyBarCanvas = ({ data }: { data: any }) => {
   return (
     <div className="w-full font-play">
       <div className="flex flex-wrap gap-3 mb-3">
-        {mapTag("MOST PLAYED", mostPlayed)}
-        {mapTag("LEAST PLAYED", leastPlayed)}
+        {mapTag("MOST PLAYED", mostPlayed, "total")}
+        {mapTag("LEAST PLAYED", leastPlayed, "total")}
+        {mapTag("MOST PICKED", topBy("picked"), "picked")}
+        {mapTag("MOST BANNED", topBy("banned"), "banned")}
       </div>
       <div className="flex flex-col gap-2">
         {[...processedData].reverse().map((item: any) => {
@@ -144,8 +183,19 @@ export const MyBarCanvas = ({ data }: { data: any }) => {
                 )}
               </div>
               <div className="w-24 flex-shrink-0 text-right">
-                <p className="text-lg font-bold text-white">{item.winRate}% WR</p>
+                <p className="text-lg font-bold text-white">
+                  {item.total === 0 ? "—" : `${item.winRate}% WR`}
+                </p>
                 <p className="text-sm text-zinc-400">{item.total} played</p>
+              </div>
+              <div className="w-44 flex-shrink-0 text-sm font-bold">
+                <p className="text-sky-300">
+                  Picked {rate(item.picked)}% ({item.picked})
+                </p>
+                <p className="text-orange-300">
+                  Banned {rate(item.banned)}% ({item.banned})
+                </p>
+                <p className="text-zinc-400">First ban: {item.firstBanned}</p>
               </div>
             </div>
           );
