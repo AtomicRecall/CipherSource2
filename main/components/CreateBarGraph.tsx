@@ -28,6 +28,34 @@ function whatColor(mapname: string): string {
       return "#ffffffff";
   }
 }
+function estimateVeto(matches: any[], teamId: string, teamA: boolean, status: "drop" | "pick") {
+  const slots: Record<string, number>[] = [];
+  let games = 0;
+  for (const match of matches) {
+    const tickets = match?.PicksAndBans?.payload?.tickets;
+    const entities: any[] = tickets?.[tickets.length - 1]?.entities ?? [];
+    if (!entities.length || (entities[0].selected_by === teamId) !== teamA) continue;
+    games++;
+    entities
+      .filter((e) => e.selected_by === teamId && e.status === status)
+      .forEach((e, i) => {
+        slots[i] = slots[i] || {};
+        slots[i][e.guid] = (slots[i][e.guid] || 0) + 1;
+      });
+  }
+  const used = new Set<string>();
+  const guesses = slots.slice(0, 3).map((slot) => {
+    const total = Object.values(slot).reduce((sum, n) => sum + n, 0);
+    const best = Object.entries(slot)
+      .filter(([map]) => !used.has(map))
+      .sort((a, b) => b[1] - a[1])[0];
+    if (!best) return null;
+    used.add(best[0]);
+    return { map: best[0], count: best[1], total };
+  });
+  return { games, guesses };
+}
+
 export const MyBarCanvas = ({
   data,
   picks = [],
@@ -36,6 +64,8 @@ export const MyBarCanvas = ({
   secondBans = [],
   thirdBans = [],
   matchCount = 0,
+  matches = [],
+  teamId,
 }: {
   data: any;
   picks?: any[];
@@ -44,6 +74,8 @@ export const MyBarCanvas = ({
   secondBans?: any[];
   thirdBans?: any[];
   matchCount?: number;
+  matches?: any[];
+  teamId?: string;
 }) => {
   // console.log("MyBarCanvas received data:", data);
 
@@ -194,6 +226,73 @@ export const MyBarCanvas = ({
           )
         )}
       </div>
+      {mode !== "played" && teamId ? (
+        <div className="flex flex-wrap gap-3 mb-3">
+          {[true, false].map((teamA) => {
+            const { games, guesses } = estimateVeto(
+              matches,
+              teamId,
+              teamA,
+              mode === "bans" ? "drop" : "pick",
+            );
+            const validGuesses = guesses.filter(Boolean);
+            if (games === 0 || validGuesses.length === 0) {
+              return (
+                <div
+                  key={teamA ? "A" : "B"}
+                  className="flex-1 min-w-[320px] rounded-lg border border-white/20 p-2"
+                >
+                  <p className="text-sm font-bold text-zinc-300">
+                    {teamA ? "AS TEAM A (vetoes first)" : "AS TEAM B (vetoes second)"}
+                    {" · "}
+                    {games} matches
+                  </p>
+                  <p className="text-zinc-400">Not enough data</p>
+                </div>
+              );
+            }
+            return (
+              <div
+                key={teamA ? "A" : "B"}
+                className="flex-1 min-w-[320px] rounded-lg border border-white/20 p-2"
+              >
+                <p className="text-sm font-bold text-zinc-300">
+                  {teamA ? "AS TEAM A (vetoes first)" : "AS TEAM B (vetoes second)"}
+                  {" · "}
+                  {games} matches
+                </p>
+                <div className="flex gap-2 mt-2">
+                  {validGuesses.map((guess, i) => {
+                    const mapName = guess.map.replace(/^de_/, "");
+                    const capitalized =
+                      mapName.substring(0, 1).toUpperCase() + mapName.substring(1);
+                    const image = getImageForKey(guess.map);
+                    return (
+                      <div
+                        key={guess.map}
+                        className="relative flex-1 h-20 rounded-md overflow-hidden bg-zinc-800 bg-cover bg-center"
+                        style={{
+                          backgroundImage: image ? `url(${image})` : undefined,
+                        }}
+                      >
+                        <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center text-white">
+                          <span className="text-xs">
+                            Likely {["1st", "2nd", "3rd"][i]} {mode === "bans" ? "ban" : "pick"}
+                          </span>
+                          <span className="text-lg font-bold">{capitalized}</span>
+                          <span className="text-xs">
+                            {guess.count}/{guess.total} times
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
       <div className="flex flex-col gap-2">
         {[...processedData].reverse().map((item: any) => {
           const image = getImageForKey(item.originalMap);

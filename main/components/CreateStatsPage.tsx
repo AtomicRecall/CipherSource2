@@ -1161,15 +1161,17 @@ function CreateStatsPage({
                   <div className="flex-1 overflow-hidden">
                     <div className="p-4 rounded-lg">
                       <div className="bg-cumground rounded-lg -mx-4">
-                        <MyBarCanvas
-                          data={transformMapsDataForBarChart(Played, W, L)}
-                          picks={Picks}
-                          bans={Banned}
-                          firstBans={FirstBan}
-                          secondBans={SecondBan}
-                          thirdBans={ThirdBan}
-                          matchCount={bo1s.length + bo3s.length}
-                        />
+                          <MyBarCanvas
+                            data={transformMapsDataForBarChart(Played, W, L)}
+                            picks={Picks}
+                            bans={Banned}
+                            firstBans={FirstBan}
+                            secondBans={SecondBan}
+                            thirdBans={ThirdBan}
+                            matchCount={bo1s.length + bo3s.length}
+                            matches={[...bo1s, ...bo3s]}
+                            teamId={SelectedTeam}
+                          />
                       </div>
                     </div>
                   </div>
@@ -1241,6 +1243,8 @@ function CreateStatsPage({
                             secondBans={bo1SecondBan}
                             thirdBans={bo1ThirdBan}
                             matchCount={bo1s.length}
+                            matches={bo1s}
+                            teamId={SelectedTeam}
                           />
                         </div>
                       </div>
@@ -1312,6 +1316,8 @@ function CreateStatsPage({
                             secondBans={bo3SecondBan}
                             thirdBans={[]}
                             matchCount={bo3s.length}
+                            matches={bo3s}
+                            teamId={SelectedTeam}
                           />
                         </div>
                       </div>
