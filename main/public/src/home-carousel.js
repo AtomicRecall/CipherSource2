@@ -98,14 +98,7 @@
         startTimer();
     }
 
-    var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reduced) {
-        carousel.addEventListener("mouseenter", function () { if (timer) clearInterval(timer); });
-        carousel.addEventListener("focusin", function () { if (timer) clearInterval(timer); });
-        carousel.addEventListener("mouseleave", startTimer);
-        carousel.addEventListener("focusout", startTimer);
-        startTimer();
-    }
+    startTimer();
 
     if (slides.length < 2) {
         if (prevBtn) prevBtn.style.display = "none";

@@ -1,6 +1,6 @@
-# PLAN: Fit home page within the window
+# PLAN: Carousel always auto-advances
 
-Files changed: `main/public/src/home.css`, `Brain.md`
+Files changed: `main/public/src/home-carousel.js`, `Brain.md`
 
 ## Acceptance check
 `cd main && npm run build`
