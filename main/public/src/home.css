@@ -28,9 +28,13 @@ body.home-page {
     position: static;
     margin: 8px 0;
 }
+.home-page .intro h2:empty { display: none; }
 .home-page .intro h3 {
-    color: #cccccc;
-    margin: 8px 0;
+    color: #888888;
+    font-size: 0.7rem;
+    font-weight: 400;
+    letter-spacing: 1px;
+    margin: 0 0 8px;
 }
 .home-buttons {
     display: flex;
