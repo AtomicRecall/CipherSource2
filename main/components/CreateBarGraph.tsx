@@ -59,11 +59,11 @@ function estimateVeto(matches: any[], teamId: string, teamA: boolean, status: "d
 const MODE_INFO = {
   played: {
     tab: "Played",
-    icon: "🎮",
+    icon: "",
     title: "MAPS PLAYED",
     description: "How often each map was played, with wins and losses.",
-    active: "bg-green-700 text-white border-green-400",
-    panel: "border-green-500/60 bg-green-500/5",
+    active: "bg-linear-to-r from-green-600 to-red-600 text-white border-white/60",
+    panel: "border-transparent [background:linear-gradient(#0b0b0b,#0b0b0b)_padding-box,linear-gradient(to_right,#16a34a,#dc2626)_border-box]",
     legend: [
       { label: "Win", color: "bg-green-700" },
       { label: "Loss", color: "bg-red-700" },
@@ -87,12 +87,12 @@ const MODE_INFO = {
     icon: "✅",
     title: "MAP PICKS",
     description: "How often each map was picked, split by pick order.",
-    active: "bg-sky-700 text-white border-sky-400",
-    panel: "border-sky-500/60 bg-sky-500/5",
+    active: "bg-[#00ff00] text-black border-[#00ff00]",
+    panel: "border-[#00ff00]/70 bg-[#00ff00]/5",
     legend: [
-      { label: "1st pick", color: "bg-sky-800" },
-      { label: "2nd pick", color: "bg-sky-600" },
-      { label: "Leftover", color: "bg-cyan-600" },
+      { label: "1st pick", color: "bg-[#00ff00]" },
+      { label: "2nd pick", color: "bg-[#00cc00]" },
+      { label: "Leftover", color: "bg-[#009900]" },
     ],
   },
 } as const;
@@ -402,7 +402,7 @@ export const MyBarCanvas = ({
                     <p className="text-sm text-zinc-400">{item.total} played</p>
                   </div>
                   <div className="w-44 flex-shrink-0 text-sm font-bold">
-                    <p className="text-sky-300">
+                    <p className="text-[#00ff00]">
                       Picked {rate(item.picked)}% ({item.picked})
                     </p>
                     <p className="text-orange-300">
@@ -460,16 +460,16 @@ export const MyBarCanvas = ({
                 <>
                   <div className="flex-1 h-9 flex rounded-md overflow-hidden bg-white/10">
                     {[
-                      { label: "1st", count: item.firstPicked, color: "bg-sky-800" },
-                      { label: "2nd", count: item.secondPicked, color: "bg-sky-600" },
-                      { label: "left", count: item.leftoverPicked, color: "bg-cyan-600" },
+                      { label: "1st", count: item.firstPicked, color: "bg-[#00ff00]" },
+                      { label: "2nd", count: item.secondPicked, color: "bg-[#00cc00]" },
+                      { label: "left", count: item.leftoverPicked, color: "bg-[#009900]" },
                     ]
                       .filter((segment) => segment.count > 0)
                       .map((segment) => (
                         <div
                           key={segment.label}
                           title={`${segment.count} ${segment.label === "left" ? "leftover" : segment.label} pick${segment.count === 1 ? "" : "s"}`}
-                          className={`flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden ${segment.color}`}
+                          className={`flex items-center justify-center text-base font-bold text-black whitespace-nowrap overflow-hidden ${segment.color}`}
                           style={{
                             width: `${(segment.count / Math.max(matchCount, 1)) * 100}%`,
                           }}
