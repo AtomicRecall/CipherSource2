@@ -64,6 +64,7 @@ export async function GET(
       leagues: leagueData,
     };
 
+    console.log(`[FACEIT API] team ${id} (live check for changes)`);
     const old = await readData(`teams/${id}`);
     if (JSON.stringify(old) !== JSON.stringify(result)) {
       await writeData(`teams/${id}`, result);

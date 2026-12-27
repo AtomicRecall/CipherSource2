@@ -20,6 +20,7 @@ export async function GET(request: Request) {
     );
     if (Games.ok) {
       const json = await Games.json();
+      console.log(`[FACEIT API] match list ${champID} (live check for new matches)`);
       await writeData(`championships/${champID}/${teamId}`, json);
       return NextResponse.json(json);
     }
