@@ -92,7 +92,7 @@ function accumulatePlayerStats(matchesRaw: any, memberIds: Set<string>) {
   return stats;
 }
 
-export async function GET() {
+async function buildResponse() {
   const teamsRaw = (await readRaw("teams")) || {};
   const playersRaw = (await readRaw("players")) || {};
   const matchesRaw = (await readRaw("matches")) || {};
@@ -174,4 +174,19 @@ export async function GET() {
   });
 
   return NextResponse.json({ divisions });
+}
+
+export async function GET() {
+  try {
+    return await buildResponse();
+  } catch (err: any) {
+    console.error("fantasy route failed:", err);
+    return NextResponse.json(
+      {
+        error: String(err?.message || err),
+        where: String(err?.stack || "").split("\n").slice(0, 4),
+      },
+      { status: 500 }
+    );
+  }
 }
