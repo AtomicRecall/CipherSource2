@@ -1,0 +1,361 @@
+.home-page .fantasy-data {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 16px;
+    color: white;
+}
+.home-page .fantasy-data h2 {
+    top: 0;
+    position: relative;
+    color: white;
+    margin: 24px 0 12px;
+    font-size: 1.75rem;
+}
+.home-page .fantasy-notice {
+    text-align: center;
+    padding: 16px;
+    margin: 16px 0;
+    border: 2px solid #FF6900;
+    color: #FF6900;
+    font-weight: bold;
+    font-size: 1.1rem;
+    border-radius: 8px;
+    background: rgba(255, 105, 0, 0.1);
+}
+.home-page .fantasy-error {
+    text-align: center;
+    padding: 24px;
+    color: #ff6b6b;
+}
+
+.home-page .fantasy-division {
+    margin-bottom: 32px;
+}
+.home-page .fantasy-team-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+}
+.home-page .fantasy-team-card {
+    background: #1a1c1e;
+    border: 1px solid #333;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.home-page .fantasy-card-cover {
+    width: 100%;
+    height: 120px;
+    overflow: hidden;
+    background: #0f1012;
+}
+.home-page .fantasy-card-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.home-page .fantasy-card-body {
+    padding: 14px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+.home-page .fantasy-card-header {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 10px;
+}
+.home-page .fantasy-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #FF6900;
+    background: #000;
+    flex-shrink: 0;
+}
+.home-page .fantasy-card-info {
+    flex: 1;
+}
+.home-page .fantasy-name-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+.home-page .fantasy-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: white;
+}
+.home-page .fantasy-tag {
+    font-size: 0.95rem;
+    color: #FF6900;
+    font-weight: 700;
+}
+.home-page .fantasy-verified {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #22c55e;
+    border: 1px solid #22c55e;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+}
+.home-page .fantasy-desc {
+    font-size: 0.9rem;
+    color: #bbb;
+    margin: 4px 0 8px;
+    line-height: 1.4;
+}
+.home-page .fantasy-meta {
+    display: flex;
+    gap: 12px;
+    font-size: 0.85rem;
+    color: #999;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+}
+.home-page .fantasy-links {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+.home-page .fantasy-links a {
+    color: #FF6900;
+    text-decoration: none;
+    font-size: 0.85rem;
+}
+.home-page .fantasy-links a:hover {
+    text-decoration: underline;
+}
+.home-page .fantasy-links .fantasy-social {
+    font-size: 0.8rem;
+    opacity: 0.85;
+}
+
+.home-page .fantasy-lifetime {
+    margin-bottom: 10px;
+}
+.home-page .fantasy-lifetime h3 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    color: #FF6900;
+}
+.home-page .fantasy-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.home-page .fantasy-tile {
+    background: #16181a;
+    border: 1px solid #333;
+    border-radius: 6px;
+    padding: 8px 6px;
+    text-align: center;
+}
+.home-page .fantasy-tile-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: white;
+}
+.home-page .fantasy-tile-label {
+    font-size: 0.7rem;
+    color: #888;
+    margin-top: 2px;
+}
+
+.home-page .fantasy-players {
+    margin-top: 16px;
+    border-top: 1px solid #333;
+    padding-top: 12px;
+}
+.home-page .fantasy-players h3 {
+    margin: 0 0 10px;
+    font-size: 1rem;
+    color: #FF6900;
+}
+.home-page .fantasy-player-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+}
+.home-page .fantasy-player-card {
+    background: #16181a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+.home-page .fantasy-player-card .fantasy-avatar {
+    width: 40px;
+    height: 40px;
+    border-width: 2px;
+    margin-bottom: 6px;
+}
+.home-page .fantasy-player-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.home-page .fantasy-player-name-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-direction: column;
+    align-items: center;
+}
+.home-page .fantasy-player-nickname {
+    font-weight: 700;
+    color: white;
+    font-size: 0.95rem;
+}
+.home-page .fantasy-captain {
+    font-size: 0.65rem;
+    font-weight: 800;
+    color: #FF6900;
+    border: 1px solid #FF6900;
+    padding: 1px 4px;
+    border-radius: 3px;
+}
+.home-page .fantasy-player-meta {
+    font-size: 0.75rem;
+    color: #999;
+    line-height: 1.4;
+    margin-bottom: 6px;
+}
+.home-page .fantasy-player-info a {
+    font-size: 0.8rem;
+    color: #FF6900;
+    text-decoration: none;
+}
+.home-page .fantasy-player-info a:hover {
+    text-decoration: underline;
+}
+.home-page .fantasy-player-tiles {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+.home-page .fantasy-no-stats {
+    font-size: 0.8rem;
+    color: #888;
+    margin-top: 8px;
+}
+
+.home-page details {
+    background: #16181a;
+    border: 1px solid #333;
+    border-radius: 6px;
+    margin: 8px 0;
+    padding: 8px;
+}
+.home-page details summary {
+    color: #FF6900;
+    font-weight: 700;
+    cursor: pointer;
+    outline: none;
+}
+.home-page details summary:hover {
+    color: white;
+}
+.home-page .fantasy-team-stats,
+.home-page .fantasy-map-stats,
+.home-page .fantasy-season-list,
+.home-page .fantasy-more,
+.home-page .fantasy-player-stats {
+    padding: 8px 4px;
+}
+.home-page .fantasy-kv {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 6px 12px;
+}
+.home-page .fantasy-map-stats {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+.home-page .fantasy-kv-row {
+    display: contents;
+}
+.home-page .fantasy-kv-key {
+    color: #999;
+    font-size: 0.8rem;
+}
+.home-page .fantasy-kv-value {
+    color: white;
+    font-size: 0.85rem;
+    overflow-wrap: break-word;
+}
+.home-page .fantasy-map-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+    padding: 6px;
+    background: #0f1012;
+    border-radius: 4px;
+}
+.home-page .fantasy-map-label {
+    flex: 0 0 110px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: white;
+}
+.home-page .fantasy-map-img {
+    width: 40px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid #444;
+    flex-shrink: 0;
+}
+.home-page .fantasy-map-kv {
+    font-size: 0.75rem;
+    display: contents;
+    gap: 4px;
+}
+.home-page .fantasy-season {
+    margin-bottom: 6px;
+}
+.home-page .fantasy-season-title {
+    font-weight: 700;
+    color: #FF6900;
+    margin-bottom: 4px;
+    font-size: 0.9rem;
+}
+.home-page .fantasy-standing {
+    font-size: 0.8rem;
+    color: #ccc;
+    margin-bottom: 2px;
+}
+
+@media (max-width: 640px) {
+    .home-page .fantasy-card-header {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+    .home-page .fantasy-name-wrap {
+        justify-content: center;
+        flex-direction: column;
+        align-items: center;
+    }
+    .home-page .fantasy-meta {
+        justify-content: center;
+    }
+    .home-page .fantasy-links {
+        justify-content: center;
+    }
+}

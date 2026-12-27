@@ -5,6 +5,7 @@
   <title>FACEIT Fantasy | Cipher Source 2</title>
   <link href="./src/front-end-styling.css" rel="stylesheet" />
   <link href="./src/home.css" rel="stylesheet" />
+  <link href="./src/fantasy.css" rel="stylesheet" />
 </head>
 <body class="home-page">
     <div id="root" class="root">
@@ -48,7 +49,7 @@
             <div class="intro">
                 <h1><span style="color: #FF6900">FACEIT</span> <span style="color: white">Fantasy</span></h1>
                 <h2></h2>
-                <h3>Coming soon: a fantasy league built from the match data Cipher Source 2 collects.</h3>
+                <div class="fantasy-notice">We need more information from more teams before we can make the league.</div>
                 <div class="home-buttons">
                     <div class="home-button">
                         <a id="fart" class="search" onclick="window.location.href='home'">
@@ -60,6 +61,7 @@
                     </div>
                 </div>
             </div>
+            <div id="fantasy-data" class="fantasy-data"><p>Loading teams...</p></div>
             <div class="footer" data-footer>
                 	<span data-copyright></span> <br><span style="color: black; font-weight: bold; margin: 0px" data-version></span>
             </div>
@@ -67,5 +69,6 @@
     </div>
 
     <script src="./src/version-config.js"></script>
+    <script src="./src/fantasy.js"></script>
 </body>
 </html>

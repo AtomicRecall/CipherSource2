@@ -28,6 +28,23 @@ async function withTimeout<T>(promise: Promise<T>): Promise<T | null> {
   return Promise.race([promise, new Promise<T | null>((resolve) => setTimeout(() => resolve(null), 5000))]);
 }
 
+export async function readRaw(path: string): Promise<any | null> {
+  try {
+    const database = db();
+    if (!database) return null;
+    const ref = database.ref(path);
+    const snap = await Promise.race([
+      ref.once("value"),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 15000)),
+    ]);
+    if (!snap) return null;
+    return snap.val();
+  } catch (err) {
+    console.warn("firebase-db: readRaw failed:", err);
+    return null;
+  }
+}
+
 export async function readData(path: string): Promise<any | null> {
   try {
     const database = db();
