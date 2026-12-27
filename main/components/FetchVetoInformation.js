@@ -9,7 +9,7 @@ export default async function ObtainVetoInfo(championshipID, teamID, seasonNum, 
     return;
   }
   const fart = await res.json();
- console.log("EVERYTHANG BITCH",fart.payload.items)
+ console.log(`EVERYTHANG BITCH [${res.headers.get("X-Data-Source")}]`,fart.payload.items)
   let Stats = [];
 
   for (const match of fart.payload.items) {
