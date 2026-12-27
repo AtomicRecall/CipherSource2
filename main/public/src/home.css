@@ -55,7 +55,7 @@ body.home-page {
 }
 .home-carousel {
     /* shrink with the window height so the orange background shows above and below */
-    max-width: max(360px, min(960px, calc((100vh - 460px) * 16 / 9)));
+    max-width: max(360px, min(960px, calc((100vh - 570px) * 16 / 9)));
     margin: 0 auto;
     position: relative;
 }
@@ -135,4 +135,42 @@ body.home-page {
 }
 .hc-dots button.active {
     background: #FF6900;
+}
+.home-page .season-countdown {
+    margin: 12px auto 0;
+    text-align: center;
+}
+.home-page .season-countdown > div:first-child {
+    color: #ffffff;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+.home-page .season-countdown > div:nth-child(2) {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+.home-page .season-countdown > div:nth-child(2) > div {
+    background: #1a1c1e;
+    border: 1px solid #FF6900;
+    border-radius: 8px;
+    width: 72px;
+    padding: 6px 0;
+}
+.home-page .season-countdown > div:nth-child(2) > div > div:first-child {
+    color: #FF6900;
+    font-size: 1.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    margin-bottom: 2px;
+}
+.home-page .season-countdown > div:nth-child(2) > div > div:last-child {
+    color: #aaaaaa;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
