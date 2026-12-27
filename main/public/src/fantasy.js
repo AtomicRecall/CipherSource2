@@ -291,7 +291,7 @@
         var pgrid = el("div", "fantasy-player-grid");
         var teamPlayers = team.players || [];
         if (teamPlayers.length === 0) {
-            text(pgrid, "No players.");
+            text(pgrid, "No saved matches for this team yet.");
         }
         teamPlayers.forEach(function (pl) {
             pgrid.appendChild(buildPlayerCard(pl));

@@ -61,22 +61,43 @@ function teamSeasons(team: any): { season: number | null; standings: any[] }[] {
     .sort((a, b) => Number(b.season || -1) - Number(a.season || -1));
 }
 
-function accumulatePlayerStats(matchesRaw: any, memberIds: Set<string>) {
-  const stats = new Map<string, { maps: number; sums: Record<string, number> }>();
+interface PlayerEntry {
+  maps: number;
+  sums: Record<string, number>;
+  nickname?: string;
+  avatar?: string;
+  skill_level?: number;
+  lastPlayed?: string | null;
+}
+
+function accumulatePlayerStats(matchesRaw: any, storedTeamIds: Set<string>) {
+  const byTeam = new Map<string, Map<string, PlayerEntry>>();
   const matches = matchesRaw || {};
   for (const matchId of Object.keys(matches)) {
     const match = parseLeaf(matches, matchId);
     if (!match) continue;
+    const teamMatchData = match?.teamMatchData || {};
+    const started_at = teamMatchData.started_at;
+    const teamsData = teamMatchData.teams || {};
+    const roster1 = Array.isArray(teamsData.faction1?.roster) ? teamsData.faction1.roster : [];
+    const roster2 = Array.isArray(teamsData.faction2?.roster) ? teamsData.faction2.roster : [];
     const rounds = match?.matchData?.rounds || [];
     for (const round of rounds) {
       for (const t of round.teams || []) {
+        const teamId = String(t?.team_id || "");
+        if (!storedTeamIds.has(teamId)) continue;
+        let teamMap = byTeam.get(teamId);
+        if (!teamMap) {
+          teamMap = new Map();
+          byTeam.set(teamId, teamMap);
+        }
         for (const p of t.players || []) {
-          const pid = p?.player_id;
-          if (!pid || !memberIds.has(pid)) continue;
-          let entry = stats.get(pid);
+          const pid = String(p?.player_id || "");
+          if (!pid) continue;
+          let entry = teamMap.get(pid);
           if (!entry) {
             entry = { maps: 0, sums: {} };
-            stats.set(pid, entry);
+            teamMap.set(pid, entry);
           }
           entry.maps += 1;
           const ps = p?.player_stats || {};
@@ -85,11 +106,23 @@ function accumulatePlayerStats(matchesRaw: any, memberIds: Set<string>) {
             if (!Number.isFinite(num)) continue;
             entry.sums[key] = (entry.sums[key] || 0) + num;
           }
+          const roster = roster1.concat(roster2);
+          const rp = roster.find((r: any) => String(r?.player_id) === pid);
+          if (started_at != null && (entry.lastPlayed == null || started_at >= entry.lastPlayed)) {
+            if (p?.nickname) entry.nickname = p.nickname;
+            if (rp?.avatar) entry.avatar = rp.avatar;
+            if (rp?.game_skill_level != null) entry.skill_level = rp.game_skill_level;
+            entry.lastPlayed = started_at;
+          } else {
+            if (!entry.nickname && p?.nickname) entry.nickname = p.nickname;
+            if (!entry.avatar && rp?.avatar) entry.avatar = rp.avatar;
+            if (entry.skill_level == null && rp?.game_skill_level != null) entry.skill_level = rp.game_skill_level;
+          }
         }
       }
     }
   }
-  return stats;
+  return byTeam;
 }
 
 async function buildResponse() {
@@ -99,18 +132,17 @@ async function buildResponse() {
 
   const teamIds = Object.keys(teamsRaw || {});
   const teams: any[] = [];
-  const allMemberIds = new Set<string>();
+  const storedTeamIds = new Set<string>();
 
   for (const teamId of teamIds) {
     const team = parseLeaf(teamsRaw, teamId);
     if (!team || !team?.teamdata) continue;
     const teamdata = team.teamdata;
-    const members = Array.isArray(teamdata.members) ? teamdata.members : [];
-    for (const m of members) if (m?.user_id) allMemberIds.add(String(m.user_id));
+    if (teamdata.team_id) storedTeamIds.add(String(teamdata.team_id));
     teams.push({ teamId, teamdata, teamstats: team.teamstats || {}, leagues: team.leagues });
   }
 
-  const playerStats = accumulatePlayerStats(matchesRaw, allMemberIds);
+  const playersByTeam = accumulatePlayerStats(matchesRaw, storedTeamIds);
 
   const divisionsMap = new Map<string, any[]>();
   for (const t of teams) {
@@ -127,32 +159,43 @@ async function buildResponse() {
       const members = Array.isArray(teamdata.members) ? teamdata.members : [];
       const info: any = { ...teamdata };
       delete info.members;
+      const playerMap = playersByTeam.get(String(teamdata.team_id || t.teamId));
       const players: any[] = [];
-      for (const m of members) {
-        const userId = String(m?.user_id || "");
-        const stored = playersRaw?.[t.teamId]?.[userId];
-        let pdata: any = null;
-        try {
-          if (stored?.json) pdata = JSON.parse(stored.json);
-        } catch {}
-        const entry = playerStats.get(userId) || { maps: 0, sums: {} };
-        const averages: Record<string, any> = {};
-        const totals: Record<string, any> = {};
-        for (const [key, sum] of Object.entries(entry.sums)) {
-          const avg = entry.maps ? sum / entry.maps : 0;
-          averages[key] = avg;
-          if (!STAT_EXCLUDE.test(key)) totals[key] = sum;
+      if (playerMap) {
+        for (const [playerId, entry] of playerMap) {
+          const member = members.find((m) => String(m?.user_id) === playerId);
+          const stored = playersRaw?.[t.teamId]?.[playerId];
+          let pdata: any = null;
+          try {
+            if (stored?.json) pdata = JSON.parse(stored.json);
+          } catch {}
+          const nickname = pdata?.nickname ?? entry.nickname ?? member?.nickname;
+          const avatar = pdata?.avatar ?? entry.avatar ?? member?.avatar;
+          const skill_level = member?.skill_level ?? entry.skill_level;
+          const faceit_url = member?.faceit_url ?? ("https://www.faceit.com/en/players/" + encodeURIComponent(nickname || ""));
+          const averages: Record<string, any> = {};
+          const totals: Record<string, any> = {};
+          for (const [key, sum] of Object.entries(entry.sums)) {
+            const avg = entry.maps ? sum / entry.maps : 0;
+            averages[key] = avg;
+            if (!STAT_EXCLUDE.test(key)) totals[key] = sum;
+          }
+          players.push({
+            ...member,
+            user_id: playerId,
+            nickname,
+            avatar,
+            skill_level,
+            country: member?.country,
+            membership_type: member?.membership_type,
+            faceit_url,
+            captain: playerId === teamdata.leader,
+            maps: entry.maps,
+            stats: { averages, totals },
+          });
         }
-        players.push({
-          ...m,
-          captain: String(m?.user_id) === String(teamdata.leader),
-          nickname: pdata?.nickname ?? m?.nickname,
-          avatar: pdata?.avatar ?? m?.avatar,
-          maps: entry.maps,
-          stats: { averages, totals },
-        });
       }
-      players.sort((a, b) => String(a.nickname || "").localeCompare(String(b.nickname || "")));
+      players.sort((a, b) => b.maps - a.maps || String(a.nickname || "").localeCompare(String(b.nickname || "")));
       outTeams.push({
         info,
         division: name,
