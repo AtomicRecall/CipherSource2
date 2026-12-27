@@ -1,22 +1,23 @@
-# PLAN: ESEA Season 60 countdown on the home page
+# PLAN: Widen the home page season countdown
 
 ## Goal
-The home page shows a live countdown (days, hours, minutes, seconds) to ESEA League Season 60.
+Make the Season 60 countdown spread across much of the home page width, with bigger boxes and numbers, instead of a small centered cluster.
 
 ## Files
-- main/public/home.html  (edit: add the countdown block and a script tag)
-- main/public/src/season-countdown.js  (create)
-- main/public/src/home.css  (edit: countdown styles, carousel height formula)
+- main/public/src/home.css  (edit: `.home-page .season-countdown` rules at lines 139-176, and `.home-carousel` max-width at line 58)
 
 ## Steps
-1. In `home.html`, between the "powered by the FACEIT API" `h3` and `<div class="home-buttons">`, add `<div class="season-countdown" id="season-countdown"></div>`. Add `<script src="./src/season-countdown.js"></script>` after the `home-carousel.js` script.
-2. In `season-countdown.js`, write an IIFE with `var TARGET = new Date("2027-01-07T04:00:00-05:00").getTime();`. Render into `#season-countdown` a title "ESEA Season 60 starts in" and four boxes: Days, Hours, Minutes, Seconds (hours, minutes and seconds padded to 2 digits). Use `createElement` and `textContent`.
-3. Update it immediately and then every 1000 ms. When the remaining time is 0 or less, show only "ESEA Season 60 is live!" and clear the interval.
-4. In `home.css`, style it under `.home-page`: centered, small uppercase white title, a flex row of boxes with `gap: 12px`, each with a dark background, `1px solid #FF6900` border, 8px radius, about 72px wide, a large bold `#FF6900` number with `font-variant-numeric: tabular-nums` and a small grey label. Use `margin: 12px auto 0`.
-5. In `.home-carousel`, change `100vh - 460px` to `100vh - 570px` so the page still fits the window with the countdown.
+1. In the `.home-page .season-countdown` rule, replace `margin: 12px auto 0;` with `margin: 12px auto 0;`, `width: 100%;` and `max-width: 1500px;` (keep `text-align: center;`).
+2. In `.home-page .season-countdown > div:first-child`, change `font-size: 0.85rem` to `1.1rem` and `letter-spacing: 1px` to `3px`.
+3. In `.home-page .season-countdown > div:nth-child(2)`, keep `display: flex` and `justify-content: center`, and change `gap: 12px` to `gap: clamp(12px, 4vw, 80px)`.
+4. In `.home-page .season-countdown > div:nth-child(2) > div`, replace `width: 72px;` with `flex: 1 1 0;` and `min-width: 0;`, and change `padding: 6px 0` to `10px 0`.
+5. In the `> div > div:first-child` rule, change `font-size: 1.75rem` to `3rem`.
+6. In the `> div > div:last-child` rule, change `font-size: 0.7rem` to `0.9rem` and `letter-spacing: 0.5px` to `2px`.
+7. In `.home-carousel`, change `100vh - 570px` to `100vh - 605px`. Change nothing else on that line.
 
 ## Constraints
-- No new dependencies. Change nothing else on the page.
+- Edit only `main/public/src/home.css`. Do not change `season-countdown.js` or `home.html`.
+- Keep the existing colors and selectors. No new dependencies.
 
 ## Acceptance check
-`cd main && node --check public/src/season-countdown.js && npm run build`
+`cd main && npm run build`
