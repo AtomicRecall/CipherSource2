@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>FACEIT Fantasy | Cipher Source 2</title>
+  <link href="./src/front-end-styling.css" rel="stylesheet" />
+  <link href="./src/home.css" rel="stylesheet" />
+</head>
+<body class="home-page">
+    <div id="root" class="root">
+        <div class="container">
+            <div class="header">
+                <div class="menu" id="menuButton">
+                    <span class="hamb">
+                        <span id="thing" class="row"></span>
+                        <span id="thing" class="row"></span>
+                        <span id="thing" class="row"></span>
+                    </span>
+                </div>
+                <div class="search">
+                    <svg id="SearchIcon" class="search-icon" enable-background="new 0 0 50 50" height="34px"
+                        viewBox="0 0 50 50" width="34px">
+                        <rect fill="none" height="50" width="50"/>
+                        <circle cx="21" cy="20" fill="none" r="15" stroke="#fff" stroke-width="5"/>
+                        <line class="search-line" fill="none" stroke="#fff" stroke-width="5" x1="32.229" x2="49.9" y1="32.229" y2="49.9"/>
+                    </svg>
+                    <span class="close">✖</span>
+                </div>
+            </div>
+
+            <div id="sso-overlay" class="sso-overlay" aria-hidden="true" style="display:none;">
+              <div class="sso-card" role="dialog" aria-modal="true" aria-labelledby="sso-title">
+                <div id="sso-profile" class="sso-profile" style="display:none;"></div>
+                <button class="sso-close" aria-label="Close SSO">&times;</button>
+                <h2 id="sso-title" style="margin-top: 30px">(W.I.P)Log in using </h2>
+                <p id="faceitname"> <image id="faceitlogoo" src="images/FACEIT.png" style="height: 30px"></image> FACEIT</p>
+                <p id="sso-desc" class="sso-desc">When you log in, we will use your faceit profile name to find if you are actively playing in ESEA League, if you are, you will be able to access the picks and bans of your upcoming matches in ESEA League AUTOMATICALLY.</p>
+                <a id="faceitLoginLink" href="/api/auth/faceit" style="display:inline-block"><image class="faceit-sso" id="faceitLogin" src="images/LOGINWITHFACEIT.png" ></image></a> 
+                <div class="remember" style="margin-bottom: 5px;">
+                  <input type="checkbox" id="remember-me"/><label for="remember-me"> Remember me</label>
+                </div>
+                <div id="useSteam" class="useSteam" style=" background-color: rgba(37, 150, 190, 0.7); border-radius: 5px;">
+                  <input type="checkbox" id="steam"/><label for="steam"> Use <image src="images/steamlogo.png" style="height: 20px; top:3px; position: relative;"></image> Instead</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="intro">
+                <h1><span style="color: #FF6900">FACEIT</span> <span style="color: white">Fantasy</span></h1>
+                <h2></h2>
+                <h3>Coming soon: a fantasy league built from the match data Cipher Source 2 collects.</h3>
+                <div class="home-buttons">
+                    <div class="home-button">
+                        <a id="fart" class="search" onclick="window.location.href='home'">
+                            <span>Back to Home</span>
+                            <span>Back to Home</span>
+                            <span>Back to Home</span>
+                            <span>Back to Home</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer" data-footer>
+                	<span data-copyright></span> <br><span style="color: black; font-weight: bold; margin: 0px" data-version></span>
+            </div>
+        </div>
+    </div>
+
+    <script src="./src/version-config.js"></script>
+</body>
+</html>

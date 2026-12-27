@@ -6,11 +6,12 @@
   <meta charset="utf-8">
   <title>Welcome to Cipher Source 2</title>
   <link href="./src/front-end-styling.css" rel="stylesheet" />
-  
+  <link href="./src/home.css" rel="stylesheet" />
+
 
 </head>
 
-<body>
+<body class="home-page">
     <div id="root" class="root">
         <div class="container">
             <div class="header">
@@ -58,24 +59,58 @@
             <div class="intro">
                 <h1><span style="color: #FF6900">Cipher</span> <span style="color: white">Source 2</span></h1>
                 <h2></h2>
-                <div id="penis">
-                <a id="fart" class="search" onclick="window.location.href='search'">
-                    <span>Start Searching</span>
-                    <span>Start Searching</span>
-                    <span>Start Searching</span>
-                    <span>Start Searching</span>
-                </a>
-                </div>
-
-                <div id="penis" style="margin-top: 20px;">
-                <a id="fart" class="search" onclick="window.location.href='top20'">
-                    <span>Top 20 Leaderboard (W.I.P)</span>
-                    <span>Top 20 Leaderboard (W.I.P)</span>
-                    <span>Top 20 Leaderboard (W.I.P)</span>
-                    <span>Top 20 Leaderboard (W.I.P)</span>
-                </a>
-                </div>
                 <h3>powered by the <a style="color:#a84600">FACEIT </a>API</h3>
+                <div class="home-buttons">
+                    <div class="home-button">
+                        <a id="fart" class="search" onclick="window.location.href='search'">
+                            <span>Start Searching</span>
+                            <span>Start Searching</span>
+                            <span>Start Searching</span>
+                            <span>Start Searching</span>
+                        </a>
+                    </div>
+                    <div class="home-button">
+                        <a id="fart" class="search" onclick="window.location.href='top20'">
+                            <span>Top 20 Leaderboard (W.I.P)</span>
+                            <span>Top 20 Leaderboard (W.I.P)</span>
+                            <span>Top 20 Leaderboard (W.I.P)</span>
+                            <span>Top 20 Leaderboard (W.I.P)</span>
+                        </a>
+                    </div>
+                    <div class="home-button">
+                        <a id="fart" class="search" onclick="window.location.href='fantasy'">
+                            <span>FACEIT Fantasy</span>
+                            <span>FACEIT Fantasy</span>
+                            <span>FACEIT Fantasy</span>
+                            <span>FACEIT Fantasy</span>
+                        </a>
+                    </div>
+                </div>
+                <div class="home-carousel" aria-roledescription="carousel" aria-label="Screenshots of Cipher Source 2">
+                    <div class="hc-viewport">
+                        <div class="hc-track">
+                            <figure class="hc-slide">
+                                <img src="images/screenshots/team-page.png" alt="Team profiles" loading="lazy" />
+                                <figcaption>Team profiles, rosters and match history</figcaption>
+                            </figure>
+                            <figure class="hc-slide">
+                                <img src="images/screenshots/played.png" alt="Maps played" loading="lazy" />
+                                <figcaption>Maps played with win rates</figcaption>
+                            </figure>
+                            <figure class="hc-slide">
+                                <img src="images/screenshots/bans.png" alt="Ban order" loading="lazy" />
+                                <figcaption>Ban order for every map</figcaption>
+                            </figure>
+                            <figure class="hc-slide">
+                                <img src="images/screenshots/picks.png" alt="Pick order" loading="lazy" />
+                                <figcaption>Pick order for every map</figcaption>
+                            </figure>
+                        </div>
+                    </div>
+                    <button class="hc-prev" aria-label="Previous slide">‹</button>
+                    <button class="hc-next" aria-label="Next slide">›</button>
+                    <div class="hc-dots"></div>
+                </div>
             </div>
             <div class="footer" data-footer>
                 	<span data-copyright></span> <br><span style="color: black; font-weight: bold; margin: 0px" data-version></span>
@@ -86,6 +121,7 @@
     <script src="./src/version-config.js"></script> 
     <script src="./src/RAMENISSTUPID.js"></script>
     <script src="./src/faceit-auth.js"></script>
+    <script src="./src/home-carousel.js"></script>
 
     
 </body>

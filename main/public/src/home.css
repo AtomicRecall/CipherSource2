@@ -1,0 +1,129 @@
+body.home-page {
+    overflow: auto;
+}
+.home-page #root {
+    overflow: visible;
+    height: auto;
+    min-height: 100vh;
+}
+.home-page .container {
+    width: min(1900px, 100%);
+    height: auto;
+    min-height: 100vh;
+    background: #141616;
+    background: radial-gradient(circle at top center, rgba(255, 105, 0, 0.12) 0%, transparent 55%), #141616;
+}
+.home-page .container .intro {
+    position: relative;
+    transform: none;
+    margin: 0 auto;
+    padding: 0 16px 24px;
+}
+.home-page .intro h1 {
+    font-size: 6rem;
+    margin-bottom: 0;
+}
+.home-page .intro h2 {
+    position: static;
+}
+.home-page .intro h3 {
+    color: #cccccc;
+}
+.home-buttons {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 32px;
+    margin: 32px 0 48px;
+}
+.home-button {
+    width: 300px;
+    height: 50px;
+}
+.home-page #fart span {
+    border: 1px solid rgba(255, 105, 0, 0.6);
+    color: white;
+    background: rgba(255, 105, 0, 0.15);
+}
+.home-carousel {
+    max-width: 960px;
+    margin: 0 auto 48px;
+    position: relative;
+}
+.hc-viewport {
+    overflow: hidden;
+    border-radius: 12px;
+    border: 2px solid #FF6900;
+    box-shadow: 0 0 40px rgba(255, 105, 0, 0.35);
+}
+.hc-track {
+    display: flex;
+    transition: transform 0.6s ease;
+    width: 100%;
+}
+.hc-slide {
+    flex: 0 0 100%;
+    margin: 0;
+    position: relative;
+    min-width: 0;
+}
+.hc-slide img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: top;
+    display: block;
+}
+.hc-slide figcaption {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+    color: white;
+    padding: 16px 20px;
+    font-size: 1rem;
+    text-align: center;
+    box-sizing: border-box;
+}
+.hc-prev, .hc-next {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid #FF6900;
+    background: rgba(20, 22, 22, 0.85);
+    color: #FF6900;
+    font-size: 1.5rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+}
+.hc-prev {
+    left: 10px;
+}
+.hc-next {
+    right: 10px;
+}
+.hc-dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+.hc-dots button {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.35);
+    cursor: pointer;
+    padding: 0;
+}
+.hc-dots button.active {
+    background: #FF6900;
+}
