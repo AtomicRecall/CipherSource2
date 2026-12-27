@@ -42,6 +42,7 @@ Run inside `main/` (repo root has no package.json):
 
 ## Recent changes
 (local model: append one line per completed task here)
+- Fixed `/api/data/fantasy` 500 (`division is not defined`) in `main/app/api/data/fantasy/route.ts`; the build does not catch this kind of error because `ignoreBuildErrors` is on.
 - Home carousel always auto-advances every 5s: removed the hover/focus pause and reduced-motion gate in `main/public/src/home-carousel.js`.
 - Home page fits the window: `main/public/src/home.css` gives `.container` a 32px margin so the orange body shows on all sides, tightens spacing and sizes the carousel from the viewport height.
 - Home button text overlap: the four 3D cube faces showed through a translucent background; `.home-page #fart span` in `main/public/src/home.css` now has an opaque background and `backface-visibility: hidden`.

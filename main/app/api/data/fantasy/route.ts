@@ -155,7 +155,7 @@ async function buildResponse() {
       players.sort((a, b) => String(a.nickname || "").localeCompare(String(b.nickname || "")));
       outTeams.push({
         info,
-        division,
+        division: name,
         lifetime: t.teamstats?.lifetime,
         maps: t.teamstats?.segments,
         seasons: teamSeasons(t),
