@@ -15,8 +15,10 @@ export async function GET(
 
   const stored = await readData(`matches/${id}`);
   if (stored) {
+    console.log(`[DATABASE] match ${id}`);
     return NextResponse.json(stored);
   }
+  console.log(`[FACEIT API] match ${id}`);
 
   try {
     let skipPrinting = false;

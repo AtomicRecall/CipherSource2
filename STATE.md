@@ -6,7 +6,7 @@ In progress: uncommitted modification in `main/components/CreateTeamProfile.tsx`
 
 Notes: `main/node_modules` installed; `npm run build` passes. No tests.
 
-Current task: Firebase Realtime Database storage for team data.
+Current task: none.
 
 ## Done log
 (local model: append finished tasks)

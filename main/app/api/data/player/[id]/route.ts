@@ -21,8 +21,10 @@ export async function GET(
 
   const stored = await readData(`players/${teamId}/${id}`);
   if (stored) {
+    console.log(`[DATABASE] player ${id}`);
     return NextResponse.json(stored);
   }
+  console.log(`[FACEIT API] player ${id}`);
 
   try {
     const headers = getFaceitHeaders();
