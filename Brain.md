@@ -42,6 +42,7 @@ Run inside `main/` (repo root has no package.json):
 
 ## Recent changes
 (local model: append one line per completed task here)
+- Home button text overlap: the four 3D cube faces showed through a translucent background; `.home-page #fart span` in `main/public/src/home.css` now has an opaque background and `backface-visibility: hidden`.
 - Coloured the W (green) / L (red) numbers in the "Record:" text of the Bans and Picks views in `main/components/CreateBarGraph.tsx`.
 - Empty-season roster fallback: added `useDefaultRoster` state to `main/components/CreateTeamProfile.tsx`; when a season's `PlayedPlayers` is empty, skip `addRosterForSeason` and keep the default `#FartSniffer` FACEIT roster card permanently expanded (hover/toggle/chevron disabled) instead of rendering an empty season roster card; build passes.
 - Removed Season Search debug panel, `seasonSearchInfo` state/log setters, and active-season console.logs from `main/components/CreateTeamProfile.tsx` and `main/components/FetchProfile.js`; build passes.

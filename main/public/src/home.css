@@ -44,7 +44,8 @@ body.home-page {
 .home-page #fart span {
     border: 1px solid rgba(255, 105, 0, 0.6);
     color: white;
-    background: rgba(255, 105, 0, 0.15);
+    background: #4a250f;
+    backface-visibility: hidden;
 }
 .home-page #fart:hover span {
     background: #FF6900;
