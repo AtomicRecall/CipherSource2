@@ -71,12 +71,12 @@ export async function GET(
       await removeData(`players/${id}`);
     }
 
-    return NextResponse.json(result);
+    return NextResponse.json(result, { headers: { "X-Data-Source": "FACEIT API" } });
   } catch (err) {
     console.error(err);
     const stored = await readData(`teams/${id}`);
     if (stored) {
-      return NextResponse.json(stored);
+      return NextResponse.json(stored, { headers: { "X-Data-Source": "DATABASE" } });
     }
     return NextResponse.json({ error: String(err) }, { status: 502 });
   }

@@ -22,18 +22,18 @@ export async function GET(request: Request) {
       const json = await Games.json();
       console.log(`[FACEIT API] match list ${champID} (live check for new matches)`);
       await writeData(`championships/${champID}/${teamId}`, json);
-      return NextResponse.json(json);
+      return NextResponse.json(json, { headers: { "X-Data-Source": "FACEIT API" } });
     }
     const stored = await readData(`championships/${champID}/${teamId}`);
     if (stored) {
-      return NextResponse.json(stored);
+      return NextResponse.json(stored, { headers: { "X-Data-Source": "DATABASE" } });
     }
     return NextResponse.json({ error: "Failed to fetch matches" }, { status: Games.status });
   } catch (err) {
     console.error(err);
     const stored = await readData(`championships/${champID}/${teamId}`);
     if (stored) {
-      return NextResponse.json(stored);
+      return NextResponse.json(stored, { headers: { "X-Data-Source": "DATABASE" } });
     }
     return NextResponse.json({ error: String(err) }, { status: 502 });
   }

@@ -22,7 +22,7 @@ export async function GET(
   const stored = await readData(`players/${teamId}/${id}`);
   if (stored) {
     console.log(`[DATABASE] player ${id}`);
-    return NextResponse.json(stored);
+    return NextResponse.json(stored, { headers: { "X-Data-Source": "DATABASE" } });
   }
   console.log(`[FACEIT API] player ${id}`);
 
@@ -40,7 +40,7 @@ export async function GET(
       avatar: PlayerData.avatar,
     };
     await writeData(`players/${teamId}/${id}`, result);
-    return NextResponse.json(result);
+    return NextResponse.json(result, { headers: { "X-Data-Source": "FACEIT API" } });
   } catch (err) {
     console.error("Error fetching latest username:", err);
     return NextResponse.json({ error: String(err) }, { status: 502 });

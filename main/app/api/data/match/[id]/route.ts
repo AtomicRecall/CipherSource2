@@ -16,7 +16,7 @@ export async function GET(
   const stored = await readData(`matches/${id}`);
   if (stored) {
     console.log(`[DATABASE] match ${id}`);
-    return NextResponse.json(stored);
+    return NextResponse.json(stored, { headers: { "X-Data-Source": "DATABASE" } });
   }
   console.log(`[FACEIT API] match ${id}`);
 
@@ -90,7 +90,7 @@ export async function GET(
       await writeData(`matches/${id}`, result);
     }
 
-    return NextResponse.json(result);
+    return NextResponse.json(result, { headers: { "X-Data-Source": "FACEIT API" } });
   } catch (err) {
     console.error("Unexpected error fetching game stats:", err);
     return NextResponse.json({ error: String(err) }, { status: 502 });

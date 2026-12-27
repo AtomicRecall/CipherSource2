@@ -9,6 +9,7 @@ export default async function fetchUpcomingMatches(teamId,champID) {
 
     });
     if (!Games.ok) throw new Error("Failed to fetch poop info");
+    console.log(`[${Games.headers.get("X-Data-Source")}] match list ${champID}`);
 
     return Games;
     }catch (err) {
