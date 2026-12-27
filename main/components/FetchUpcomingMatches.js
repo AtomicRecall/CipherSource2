@@ -5,10 +5,9 @@ export default async function fetchUpcomingMatches(teamId,champID) {
     // 1️⃣ Fetch basic team info
 
 
-    const Games = await fetch(`https://cipher-virid.vercel.app/api/ChampionshipMatchesProxy?teamId=${teamId}&champID=${champID}`, {
-  
+    const Games = await fetch(`/api/data/matches?teamId=${teamId}&champID=${champID}`, {
+
     });
-    https://cipher-virid.vercel.app/api/proxy2?endpoint=${matchid}/history
     if (!Games.ok) throw new Error("Failed to fetch poop info");
 
     return Games;

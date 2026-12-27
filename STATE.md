@@ -6,7 +6,7 @@ In progress: uncommitted modification in `main/components/CreateTeamProfile.tsx`
 
 Notes: `main/node_modules` installed; `npm run build` passes. No tests.
 
-Current task: none.
+Current task: Firebase Realtime Database storage for team data.
 
 ## Done log
 (local model: append finished tasks)
@@ -49,3 +49,4 @@ Current task: none.
 - Team A / Team B veto estimates: added `matches`/`teamId` props to `MyBarCanvas` wired to all three cards in `main/components/CreateStatsPage.tsx`; added `estimateVeto` helper and a per-team (A vetos first / B vetos second) panel of likely ban/pick map tiles per slot in `main/components/CreateBarGraph.tsx` (rendered between tag container and map rows when mode ≠ played); build passes.
 - Removed all six icicle graphs from the stats page: deleted `<CreateIcicleGraph>` conditional blocks (BO1+BO3 picks/bans, BO1 picks/bans, BO3 picks/bans incl. comments), removed the `import CreateIcicleGraph` line and the unused `bo1ResetZoomRef` ref in `main/components/CreateStatsPage.tsx`; all `<MyBarCanvas>` cards and counting logic kept; `main/components/CreateIcicleGraph.tsx` untouched; build passes.
 - SSO card nickname hover/focus/click effects: replaced `.sso-nickname:hover { text-decoration: underline }` with a gradient-underline fill, color/text-shadow/transform on hover+focus-visible, focus outline, active scale-down, waving `.sso-flag` animation, and `prefers-reduced-motion` overrides in `main/public/src/front-end-styling.css`; build passes.
+- Firebase Realtime Database storage for team data: added `firebase-admin` dependency; created `main/lib/firebase-db.ts` (`readData`/`writeData`/`removeData`/`isValidId`, gated on `FIREBASE_SERVICE_ACCOUNT`, 5s timeout, never throws); created `main/app/api/data/match/[id]/route.ts`, `main/app/api/data/player/[id]/route.ts`, `main/app/api/data/team/[id]/route.ts`, `main/app/api/data/matches/route.ts` (DB-first with live FACEIT fallback, write finished matches/team/player back); rewired `FetchGameStats.js`, `FetchLatestUsername.js`, `FetchProfile.js`, `FetchUpcomingMatches.js` to `/api/data/*`; `CreateTeamProfile.tsx` passes `team_id` to `FetchLatestUsername`; build passes.

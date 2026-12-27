@@ -713,6 +713,7 @@ export default function CreateTeamProfile() {
                       }
                       const latest = await FetchLatestUsername(
                         player.player_id,
+                        data.teamdata?.team_id,
                       );
 
                       PlayedPlayers.push({

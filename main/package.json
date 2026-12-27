@@ -33,6 +33,7 @@
     "apexcharts": "^3.46.0",
     "clsx": "2.1.1",
     "framer-motion": "11.18.2",
+    "firebase-admin": "^13.0.0",
     "intl-messageformat": "10.7.16",
     "motion": "^12.23.12",
     "next": "^16.0.7",
