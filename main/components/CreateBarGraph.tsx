@@ -77,9 +77,9 @@ const MODE_INFO = {
     active: "bg-orange-700 text-white border-orange-400",
     panel: "border-orange-500/60 bg-orange-500/5",
     legend: [
-      { label: "1st ban", color: "bg-orange-800" },
-      { label: "2nd ban", color: "bg-orange-600" },
-      { label: "3rd ban", color: "bg-amber-600" },
+      { label: "Times banned first", color: "bg-orange-800" },
+      { label: "Times banned second", color: "bg-orange-600" },
+      { label: "Times banned third", color: "bg-amber-600" },
     ],
   },
   picks: {
@@ -90,8 +90,8 @@ const MODE_INFO = {
     active: "bg-[#00ff00] text-black border-[#00ff00]",
     panel: "border-[#00ff00]/70 bg-[#00ff00]/5",
     legend: [
-      { label: "1st pick", color: "bg-[#00ff00]" },
-      { label: "2nd pick", color: "bg-[#00cc00]" },
+      { label: "Times picked first", color: "bg-[#00ff00]" },
+      { label: "Times picked second", color: "bg-[#00cc00]" },
       { label: "Leftover", color: "bg-[#009900]" },
     ],
   },
@@ -367,14 +367,39 @@ export const MyBarCanvas = ({
 
           return (
             <div key={item.originalMap} className="flex items-center gap-3">
-              <div className="relative w-44 h-14 flex-shrink-0 rounded-md overflow-hidden bg-zinc-800 bg-cover bg-center" style={{
-                backgroundImage: image ? `url(${image})` : undefined,
-                borderLeft: `4px solid ${whatColor(item.originalMap)}`,
-              }}>
-                <div className="absolute inset-0 bg-black/50 flex items-center justify-center text-lg font-bold text-white">
-                  {item.country}
+              {mode !== "played" ? (
+                <div className="relative w-72 h-24 flex-shrink-0 rounded-md overflow-hidden bg-zinc-800 bg-cover bg-center" style={{
+                  backgroundImage: image ? `url(${image})` : undefined,
+                  borderLeft: `4px solid ${whatColor(item.originalMap)}`,
+                }}>
+                  <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center text-white">
+                    <div className="text-lg font-bold">{item.country}</div>
+                    {mode === "bans" ? (
+                      <div className="text-sm font-bold">
+                        {rate(item.banned)}% ban · {item.banned} banned
+                      </div>
+                    ) : (
+                      <div className="text-sm font-bold">
+                        {rate(item.picked)}% pick · {item.picked} picked
+                      </div>
+                    )}
+                    <div className="text-sm font-bold">
+                      Record:{" "}
+                      <span className="text-green-400">{Number(item.wins) || 0}W</span>{" "}
+                      <span className="text-red-400">{Number(item.losses) || 0}L</span>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="relative w-44 h-14 flex-shrink-0 rounded-md overflow-hidden bg-zinc-800 bg-cover bg-center" style={{
+                  backgroundImage: image ? `url(${image})` : undefined,
+                  borderLeft: `4px solid ${whatColor(item.originalMap)}`,
+                }}>
+                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center text-lg font-bold text-white">
+                    {item.country}
+                  </div>
+                </div>
+              )}
               {mode === "played" ? (
                 <>
                   <div className="flex-1 h-9 flex rounded-md overflow-hidden bg-white/10">
@@ -401,7 +426,7 @@ export const MyBarCanvas = ({
                     </p>
                     <p className="text-sm text-zinc-400">{item.total} played</p>
                   </div>
-                  <div className="w-44 flex-shrink-0 text-sm font-bold">
+                  <div className="w-52 flex-shrink-0 text-sm font-bold">
                     <p className="text-[#00ff00]">
                       Picked {rate(item.picked)}% ({item.picked})
                     </p>
@@ -409,8 +434,13 @@ export const MyBarCanvas = ({
                       Banned {rate(item.banned)}% ({item.banned})
                     </p>
                     <p className="text-zinc-400 whitespace-nowrap">
-                      1st {item.firstBanned} · 2nd {item.secondBanned} · 3rd{" "}
-                      {item.thirdBanned}
+                      {item.firstBanned} times banned {item.firstBanned === 1 ? "time" : "times"} first
+                    </p>
+                    <p className="text-zinc-400 whitespace-nowrap">
+                      {item.secondBanned} times banned {item.secondBanned === 1 ? "time" : "times"} second
+                    </p>
+                    <p className="text-zinc-400 whitespace-nowrap">
+                      {item.thirdBanned} times banned {item.thirdBanned === 1 ? "time" : "times"} third
                     </p>
                   </div>
                 </>
@@ -419,71 +449,93 @@ export const MyBarCanvas = ({
                   <div className="flex-1 h-9 flex rounded-md overflow-hidden bg-white/10">
                     {item.firstBanned > 0 && (
                       <div
-                        className="flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-orange-800"
+                        title={`${item.firstBanned} times banned ${item.firstBanned === 1 ? "time" : "times"} first`}
+                        className={`@container flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-orange-800`}
                         style={{
                           width: `${(item.firstBanned / Math.max(matchCount, 1)) * 100}%`,
                         }}
                       >
-                        {item.firstBanned} 1st
+                        <span className="hidden @min-[11rem]:inline text-sm">
+                          {item.firstBanned} times banned {item.firstBanned === 1 ? "time" : "times"} first
+                        </span>
+                        <span className="@min-[11rem]:hidden">{item.firstBanned} 1st</span>
                       </div>
                     )}
                     {item.secondBanned > 0 && (
                       <div
-                        className="flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-orange-600"
+                        title={`${item.secondBanned} times banned ${item.secondBanned === 1 ? "time" : "times"} second`}
+                        className={`@container flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-orange-600`}
                         style={{
                           width: `${(item.secondBanned / Math.max(matchCount, 1)) * 100}%`,
                         }}
                       >
-                        {item.secondBanned} 2nd
+                        <span className="hidden @min-[11rem]:inline text-sm">
+                          {item.secondBanned} times banned {item.secondBanned === 1 ? "time" : "times"} second
+                        </span>
+                        <span className="@min-[11rem]:hidden">{item.secondBanned} 2nd</span>
                       </div>
                     )}
                     {item.thirdBanned > 0 && (
                       <div
-                        className="flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-amber-600"
+                        title={`${item.thirdBanned} times banned ${item.thirdBanned === 1 ? "time" : "times"} third`}
+                        className={`@container flex items-center justify-center text-base font-bold text-white whitespace-nowrap overflow-hidden bg-amber-600`}
                         style={{
                           width: `${(item.thirdBanned / Math.max(matchCount, 1)) * 100}%`,
                         }}
                       >
-                        {item.thirdBanned} 3rd
+                        <span className="hidden @min-[11rem]:inline text-sm">
+                          {item.thirdBanned} times banned {item.thirdBanned === 1 ? "time" : "times"} third
+                        </span>
+                        <span className="@min-[11rem]:hidden">{item.thirdBanned} 3rd</span>
                       </div>
                     )}
-                  </div>
-                  <div className="w-24 flex-shrink-0 text-right">
-                    <p className="text-lg font-bold text-white">{rate(item.banned)}% ban</p>
-                    <p className="text-sm text-zinc-400">{item.banned} banned</p>
-                  </div>
-                  <div className="w-44 flex-shrink-0 text-sm font-bold text-zinc-400">
-                    Record: <span className="text-green-400">{Number(item.wins) || 0}W</span> <span className="text-red-400">{Number(item.losses) || 0}L</span>
                   </div>
                 </>
               ) : (
                 <>
                   <div className="flex-1 h-9 flex rounded-md overflow-hidden bg-white/10">
-                    {[
-                      { label: "1st", count: item.firstPicked, color: "bg-[#00ff00]" },
-                      { label: "2nd", count: item.secondPicked, color: "bg-[#00cc00]" },
-                      { label: "left", count: item.leftoverPicked, color: "bg-[#009900]" },
-                    ]
-                      .filter((segment) => segment.count > 0)
-                      .map((segment) => (
-                        <div
-                          key={segment.label}
-                          title={`${segment.count} ${segment.label === "left" ? "leftover" : segment.label} pick${segment.count === 1 ? "" : "s"}`}
-                          className={`flex items-center justify-center text-base font-bold text-black whitespace-nowrap overflow-hidden ${segment.color}`}
-                          style={{
-                            width: `${(segment.count / Math.max(matchCount, 1)) * 100}%`,
-                          }}
-                        >
-                          {segment.count} {segment.label}
-                        </div>
-                      ))}
-                  </div>
-                  <div className="w-24 flex-shrink-0 text-right">
-                    <p className="text-lg font-bold text-white">{rate(item.picked)}% pick</p>
-                    <p className="text-sm text-zinc-400">{item.picked} picked</p>
-                  </div>
-                  <div className="w-44 flex-shrink-0 text-sm font-bold text-zinc-400">
-                    Record: <span className="text-green-400">{Number(item.wins) || 0}W</span> <span className="text-red-400">{Number(item.losses) || 0}L</span>
+                    {item.firstPicked > 0 && (
+                      <div
+                        title={`${item.firstPicked} times picked ${item.firstPicked === 1 ? "time" : "times"} first`}
+                        className={`@container flex items-center justify-center text-base font-bold text-black whitespace-nowrap overflow-hidden bg-[#00ff00]`}
+                        style={{
+                          width: `${(item.firstPicked / Math.max(matchCount, 1)) * 100}%`,
+                        }}
+                      >
+                        <span className="hidden @min-[11rem]:inline text-sm">
+                          {item.firstPicked} times picked {item.firstPicked === 1 ? "time" : "times"} first
+                        </span>
+                        <span className="@min-[11rem]:hidden">{item.firstPicked} 1st</span>
+                      </div>
+                    )}
+                    {item.secondPicked > 0 && (
+                      <div
+                        title={`${item.secondPicked} times picked ${item.secondPicked === 1 ? "time" : "times"} second`}
+                        className={`@container flex items-center justify-center text-base font-bold text-black whitespace-nowrap overflow-hidden bg-[#00cc00]`}
+                        style={{
+                          width: `${(item.secondPicked / Math.max(matchCount, 1)) * 100}%`,
+                        }}
+                      >
+                        <span className="hidden @min-[11rem]:inline text-sm">
+                          {item.secondPicked} times picked {item.secondPicked === 1 ? "time" : "times"} second
+                        </span>
+                        <span className="@min-[11rem]:hidden">{item.secondPicked} 2nd</span>
+                      </div>
+                    )}
+                    {item.leftoverPicked > 0 && (
+                      <div
+                        title={`${item.leftoverPicked} times picked ${item.leftoverPicked === 1 ? "time" : "times"} as leftover`}
+                        className={`@container flex items-center justify-center text-base font-bold text-black whitespace-nowrap overflow-hidden bg-[#009900]`}
+                        style={{
+                          width: `${(item.leftoverPicked / Math.max(matchCount, 1)) * 100}%`,
+                        }}
+                      >
+                        <span className="hidden @min-[11rem]:inline text-sm">
+                          {item.leftoverPicked} times picked {item.leftoverPicked === 1 ? "time" : "times"} as leftover
+                        </span>
+                        <span className="@min-[11rem]:hidden">{item.leftoverPicked} left</span>
+                      </div>
+                    )}
                   </div>
                 </>
               )}
