@@ -1,7 +1,43 @@
-![ExamplePicture](example1.png)
+![Team page with rosters, match history and map stats](main/public/images/screenshots/team-page.png)
 # Cipher Source 2 (CS2)
 
 Cipher Source 2 is a web application for viewing Counter-Strike 2 (CS2) team profiles, statistics, and match information using the FACEIT API. It allows users to search for teams by name, FACEIT URL, or team ID, and provides detailed insights into team performance, rosters, and league standings.
+
+## Screenshots
+
+### Search
+
+Search by team name, FACEIT URL or team ID:
+
+![Search results for a team name](main/public/images/screenshots/search.png)
+
+Paste a match ID to find both teams:
+
+![Both teams found from a match ID](main/public/images/screenshots/match-search.png)
+
+### Team profile
+
+FACEIT roster next to the roster that played the season:
+
+![FACEIT roster next to the season roster](main/public/images/screenshots/rosters.png)
+
+League record for every ESEA season:
+
+![ESEA season list with league records](main/public/images/screenshots/seasons.png)
+
+### Map statistics
+
+Maps played, with wins and losses:
+
+![Maps played with win rates](main/public/images/screenshots/played.png)
+
+Map bans by ban order, with likely bans as Team A and Team B:
+
+![Map bans by ban order](main/public/images/screenshots/bans.png)
+
+Map picks by pick order, with likely picks as Team A and Team B:
+
+![Map picks by pick order](main/public/images/screenshots/picks.png)
 
 ## Technologies Used
 
