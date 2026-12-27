@@ -367,7 +367,7 @@ export const MyBarCanvas = ({
 
           return (
             <div key={item.originalMap} className="flex items-center gap-3">
-              <div className="relative w-72 h-24 flex-shrink-0 rounded-md overflow-hidden bg-zinc-800 bg-cover bg-center" style={{
+              <div className={`relative w-72 ${mode === "played" ? "h-32" : "h-24"} flex-shrink-0 rounded-md overflow-hidden bg-zinc-800 bg-cover bg-center`} style={{
                 backgroundImage: image ? `url(${image})` : undefined,
                 borderLeft: `4px solid ${whatColor(item.originalMap)}`,
               }}>
@@ -391,6 +391,16 @@ export const MyBarCanvas = ({
                     <span className="text-green-400">{Number(item.wins) || 0}W</span>{" "}
                     <span className="text-red-400">{Number(item.losses) || 0}L</span>
                   </div>
+                  {mode === "played" && (
+                    <>
+                      <div className="text-sm font-bold text-[#00ff00]">
+                        Picked {rate(item.picked)}% ({item.picked})
+                      </div>
+                      <div className="text-sm font-bold text-orange-300">
+                        Banned {rate(item.banned)}% ({item.banned})
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
               {mode === "played" ? (
@@ -414,12 +424,6 @@ export const MyBarCanvas = ({
                     )}
                   </div>
                   <div className="w-52 flex-shrink-0 text-sm font-bold">
-                    <p className="text-[#00ff00]">
-                      Picked {rate(item.picked)}% ({item.picked})
-                    </p>
-                    <p className="text-orange-300">
-                      Banned {rate(item.banned)}% ({item.banned})
-                    </p>
                     <p className="text-zinc-400 whitespace-nowrap">
                       {item.firstBanned} {item.firstBanned === 1 ? "time" : "times"} banned first
                     </p>

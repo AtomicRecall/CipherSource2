@@ -42,6 +42,7 @@ Run inside `main/` (repo root has no package.json):
 
 ## Recent changes
 (local model: append one line per completed task here)
+- Pick and ban percentage on the map picture: `main/components/CreateBarGraph.tsx` `MyBarCanvas` — played mode map image is now `h-32` (bans/picks stay `h-24`); the played image overlay shows `Picked % (n)` in `#00ff00` and `Banned % (n)` in orange below the `Record:` line; the two Picked/Banned paragraphs deleted from the played `w-52` column (three 'times banned' lines kept); build passes.
 - Fixed `/api/data/fantasy` 500 (`division is not defined`) in `main/app/api/data/fantasy/route.ts`; the build does not catch this kind of error because `ignoreBuildErrors` is on.
 - Home carousel always auto-advances every 5s: removed the hover/focus pause and reduced-motion gate in `main/public/src/home-carousel.js`.
 - Home page fits the window: `main/public/src/home.css` gives `.container` a 32px margin so the orange body shows on all sides, tightens spacing and sizes the carousel from the viewport height.
