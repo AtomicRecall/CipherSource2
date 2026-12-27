@@ -56,6 +56,47 @@ function estimateVeto(matches: any[], teamId: string, teamA: boolean, status: "d
   return { games, guesses };
 }
 
+const MODE_INFO = {
+  played: {
+    tab: "Played",
+    icon: "🎮",
+    title: "MAPS PLAYED",
+    description: "How often each map was played, with wins and losses.",
+    active: "bg-green-700 text-white border-green-400",
+    panel: "border-green-500/60 bg-green-500/5",
+    legend: [
+      { label: "Win", color: "bg-green-700" },
+      { label: "Loss", color: "bg-red-700" },
+    ],
+  },
+  bans: {
+    tab: "Bans",
+    icon: "🚫",
+    title: "MAP BANS",
+    description: "How often each map was banned, split by ban order.",
+    active: "bg-orange-700 text-white border-orange-400",
+    panel: "border-orange-500/60 bg-orange-500/5",
+    legend: [
+      { label: "1st ban", color: "bg-orange-800" },
+      { label: "2nd ban", color: "bg-orange-600" },
+      { label: "3rd ban", color: "bg-amber-600" },
+    ],
+  },
+  picks: {
+    tab: "Picks",
+    icon: "✅",
+    title: "MAP PICKS",
+    description: "How often each map was picked, split by pick order.",
+    active: "bg-sky-700 text-white border-sky-400",
+    panel: "border-sky-500/60 bg-sky-500/5",
+    legend: [
+      { label: "1st pick", color: "bg-sky-800" },
+      { label: "2nd pick", color: "bg-sky-600" },
+      { label: "Leftover", color: "bg-cyan-600" },
+    ],
+  },
+} as const;
+
 export const MyBarCanvas = ({
   data,
   picks = [],
@@ -163,6 +204,8 @@ export const MyBarCanvas = ({
     return max > 0 ? processedData.filter((i: any) => i[key] === max) : [];
   };
 
+  const info = MODE_INFO[mode];
+
   const mapTag = (
     title: string,
     items: any[],
@@ -197,7 +240,7 @@ export const MyBarCanvas = ({
   );
 
   return (
-    <div className="w-full font-play">
+    <div className={`w-full font-play rounded-xl border-2 p-3 transition-colors ${info.panel}`}>
       <div className="flex justify-center gap-2 mb-3">
         {(["played", "bans", "picks"] as const).map((m) => (
           <button
@@ -207,13 +250,27 @@ export const MyBarCanvas = ({
             aria-pressed={mode === m}
             className={`px-4 py-1 rounded-md border font-bold text-sm cursor-pointer transition-colors ${
               mode === m
-                ? "bg-white text-black border-white"
+                ? MODE_INFO[m].active
                 : "bg-transparent text-white border-white/30 hover:bg-white/10"
             }`}
           >
-            {m === "played" ? "Played" : m === "bans" ? "Bans" : "Picks"}
+            {MODE_INFO[m].icon} {MODE_INFO[m].tab}
           </button>
         ))}
+      </div>
+      <div className="flex flex-col items-center gap-1 mb-3" aria-live="polite">
+        <h3 className="text-2xl font-bold tracking-widest text-white">
+          {info.icon} {info.title}
+        </h3>
+        <p className="text-sm text-zinc-300">{info.description}</p>
+        <div className="flex flex-wrap justify-center gap-4 mt-2">
+          {info.legend.map((entry) => (
+            <span key={entry.label} className="flex items-center gap-1 text-sm text-white">
+              <span className={`inline-block w-3 h-3 rounded-sm ${entry.color}`} />
+              {entry.label}
+            </span>
+          ))}
+        </div>
       </div>
       <div className="flex flex-wrap gap-3 mb-3">
         {mode === "played" ? (
