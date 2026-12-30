@@ -545,16 +545,6 @@ export default function CreateTeamProfile() {
     // Your custom logic here
   };
 
-  const cancelAutoFind = () => {
-    autoFindDoneRef.current = true;
-    if (autoFindControllerRef.current) {
-      autoFindControllerRef.current.abort();
-      autoFindControllerRef.current = null;
-    }
-    setIsFindingSeason(false);
-    if (selectedKeys.size === 0) setneedsPlaceholder(true);
-  };
-
   const cancelSeasonLoad = (seasonKey: string) => {
     const controller = seasonControllersRef.current.get(seasonKey);
     if (controller) {
@@ -610,16 +600,6 @@ export default function CreateTeamProfile() {
     setUiNode((prev) =>
       prev.filter((node) => node?.props?.id !== seasonKey),
     );
-  };
-
-  const handleCancelSearch = () => {
-    if (isSeasonPending) cancelAutoFind();
-    for (const key of Array.from(loadingSeasonKeys)) {
-      cancelSeasonLoad(key);
-    }
-    for (const key of Array.from(seasonControllersRef.current.keys())) {
-      cancelSeasonLoad(key);
-    }
   };
 
   const handleSelectionChange = async (keys: any) => {
@@ -1140,7 +1120,7 @@ export default function CreateTeamProfile() {
                                             key={itemKey}
                                             className={
                                               isLoading
-                                                ? "opacity-60"
+                                                ? "group/loading opacity-60"
                                                 : undefined
                                             }
                                             description={
@@ -1172,9 +1152,12 @@ export default function CreateTeamProfile() {
                                             }
                                             endContent={
                                               isLoading ? (
-                                                <div className="mr-2 flex items-center" title="Click to cancel">
+                                                <div
+                                                  className="mr-2 flex items-center"
+                                                  title="Click to cancel"
+                                                >
                                                   <svg
-                                                    className="animate-spin h-4 w-4 text-white"
+                                                    className="animate-spin h-4 w-4 text-white group-hover/loading:hidden group-data-[hover=true]/loading:hidden group-data-[focus=true]/loading:hidden"
                                                     fill="none"
                                                     viewBox="0 0 24 24"
                                                     xmlns="http://www.w3.org/2000/svg"
@@ -1192,6 +1175,19 @@ export default function CreateTeamProfile() {
                                                       d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
                                                       fill="currentColor"
                                                     />
+                                                  </svg>
+                                                  <svg
+                                                    aria-label="Cancel loading season"
+                                                    className="hidden group-hover/loading:block group-data-[hover=true]/loading:block group-data-[focus=true]/loading:block h-4 w-4 text-red-400"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    strokeWidth="2.5"
+                                                    viewBox="0 0 24 24"
+                                                    xmlns="http://www.w3.org/2000/svg"
+                                                  >
+                                                    <path d="M18 6L6 18M6 6l12 12" />
                                                   </svg>
                                                 </div>
                                               ) : selectedKeys.has(itemKey) ? (
@@ -1269,7 +1265,7 @@ export default function CreateTeamProfile() {
                                                 key={itemKey}
                                                 className={
                                                   isLoading
-                                                    ? "opacity-60"
+                                                    ? "group/loading opacity-60"
                                                     : undefined
                                                 }
                                                 description={
@@ -1290,9 +1286,12 @@ export default function CreateTeamProfile() {
                                                 }
                                                 endContent={
                                                   isLoading ? (
-                                                    <div className="mr-2 flex items-center">
+                                                    <div
+                                                      className="mr-2 flex items-center"
+                                                      title="Click to cancel"
+                                                    >
                                                       <svg
-                                                        className="animate-spin h-4 w-4 text-white"
+                                                        className="animate-spin h-4 w-4 text-white group-hover/loading:hidden group-data-[hover=true]/loading:hidden group-data-[focus=true]/loading:hidden"
                                                         fill="none"
                                                         viewBox="0 0 24 24"
                                                         xmlns="http://www.w3.org/2000/svg"
@@ -1310,6 +1309,19 @@ export default function CreateTeamProfile() {
                                                           d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
                                                           fill="currentColor"
                                                         />
+                                                      </svg>
+                                                      <svg
+                                                        aria-label="Cancel loading season"
+                                                        className="hidden group-hover/loading:block group-data-[hover=true]/loading:block group-data-[focus=true]/loading:block h-4 w-4 text-red-400"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth="2.5"
+                                                        viewBox="0 0 24 24"
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                      >
+                                                        <path d="M18 6L6 18M6 6l12 12" />
                                                       </svg>
                                                     </div>
                                                   ) : selectedKeys.has(
@@ -1387,15 +1399,6 @@ export default function CreateTeamProfile() {
                               )}
                             </DropdownMenu>
                           </Dropdown>
-                          {isSeasonPending || loadingSeasonKeys.size > 0 ? (
-                            <Button
-                              className="text-white font-play text-sm bg-red-600/80 hover:bg-red-600"
-                              size="sm"
-                              onPress={handleCancelSearch}
-                            >
-                              Cancel
-                            </Button>
-                          ) : null}
                         </div>
                         </div>
                       </div>
