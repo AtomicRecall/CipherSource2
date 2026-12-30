@@ -1,6 +1,6 @@
 "use client";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image } from "@heroui/react";
 import React from "react";
 import {
@@ -259,6 +259,10 @@ export default function CreateTeamProfile() {
   const isRosterOpen =
     useDefaultRoster || !hasLoadedSeason || isRosterPinned || isRosterHovered;
 
+  const autoFindControllerRef = useRef<AbortController | null>(null);
+  const autoFindDoneRef = useRef(false);
+  const seasonControllersRef = useRef<Map<string, AbortController>>(new Map());
+
   // Early return if no user (team_id) or if we're not on a team route - prevents any rendering or API calls
   if (!user || pathname === "/home" || pathname === "/") {
     return null;
@@ -329,6 +333,7 @@ export default function CreateTeamProfile() {
 
     async function loadProfile() {
       // console.log("🚀 Starting to load profile for user:", user);
+      autoFindDoneRef.current = false;
       setLoading(true);
       setHasLoadedSeason(false);
       setIsRosterHovered(false);
@@ -350,6 +355,20 @@ export default function CreateTeamProfile() {
     loadProfile();
   }, [user, pathname]);
 
+  // Abort all in-flight fetches on unmount
+  useEffect(() => {
+    return () => {
+      if (autoFindControllerRef.current) {
+        autoFindControllerRef.current.abort();
+        autoFindControllerRef.current = null;
+      }
+      seasonControllersRef.current.forEach((controller) => {
+        controller.abort();
+      });
+      seasonControllersRef.current.clear();
+    };
+  }, []);
+
   // Auto-select thisSeason when data is loaded
   useEffect(() => {
     if (!data?.leagues?.[0]?.league_seasons_info) return;
@@ -357,6 +376,11 @@ export default function CreateTeamProfile() {
       setIsFindingSeason(false);
       return;
     }
+    if (autoFindDoneRef.current) return;
+
+    autoFindDoneRef.current = true;
+    const controller = new AbortController();
+    autoFindControllerRef.current = controller;
 
     let cancelled = false;
 
@@ -413,19 +437,22 @@ export default function CreateTeamProfile() {
             const played = await teamPlayedMatchInSeason(
               division?.championship_id,
               data.teamdata?.team_id,
+              controller.signal,
             );
-            if (cancelled) return;
+            if (cancelled || controller.signal.aborted) return;
             if (played) {
               foundSeason = season;
               foundDivision = division.division_name;
               break;
             }
           }
-          if (cancelled) return;
+          if (cancelled || controller.signal.aborted) return;
           if (foundSeason) break;
         }
         if (foundSeason) break;
       }
+
+      if (cancelled || controller.signal.aborted) return;
 
       if (foundSeason) {
         thisSeason = Number(foundSeason.season_number);
@@ -453,6 +480,10 @@ export default function CreateTeamProfile() {
 
     return () => {
       cancelled = true;
+      controller.abort();
+      if (autoFindControllerRef.current === controller) {
+        autoFindControllerRef.current = null;
+      }
     };
   }, [data, selectedKeys.size]);
 
@@ -514,6 +545,83 @@ export default function CreateTeamProfile() {
     // Your custom logic here
   };
 
+  const cancelAutoFind = () => {
+    autoFindDoneRef.current = true;
+    if (autoFindControllerRef.current) {
+      autoFindControllerRef.current.abort();
+      autoFindControllerRef.current = null;
+    }
+    setIsFindingSeason(false);
+    if (selectedKeys.size === 0) setneedsPlaceholder(true);
+  };
+
+  const cancelSeasonLoad = (seasonKey: string) => {
+    const controller = seasonControllersRef.current.get(seasonKey);
+    if (controller) {
+      controller.abort();
+      seasonControllersRef.current.delete(seasonKey);
+    }
+
+    setLoadingSeasonKeys((prev) => {
+      const copy = new Set(prev);
+      copy.delete(seasonKey);
+      setNavLoading(copy.size > 0);
+      return copy;
+    });
+
+    const seasonNum = parseInt(seasonKey.substring(1), 10);
+    const division = seasonKey.substring(4);
+
+    const remaining = new Set(selectedKeys);
+    remaining.delete(seasonKey);
+
+    setSelectedKeys(remaining);
+
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      const entries = Array.from(remaining);
+      sessionStorage.setItem("sizeBeforeClick", remaining.size.toString());
+      sessionStorage.setItem("lastList", JSON.stringify(entries));
+    }
+
+    if (remaining.size === 0) {
+      setneedsPlaceholder(true);
+      setUseDefaultRoster(false);
+    }
+
+    const stillHasSeason = Array.from(remaining).some((k) =>
+      k.startsWith(`S${seasonNum} `),
+    );
+    if (!stillHasSeason) {
+      removeRosterForSeason(seasonNum);
+    }
+
+    setTeamData((prev: any) => {
+      if (!prev) return null;
+      const filtered = prev.filter(
+        (eachMatch: any) =>
+          !(
+            String(eachMatch?.matchData?.seasonNum) === String(seasonNum) &&
+            eachMatch?.matchData?.Division === division
+          ),
+      );
+      return filtered.length === 0 ? null : filtered;
+    });
+
+    setUiNode((prev) =>
+      prev.filter((node) => node?.props?.id !== seasonKey),
+    );
+  };
+
+  const handleCancelSearch = () => {
+    if (isSeasonPending) cancelAutoFind();
+    for (const key of Array.from(loadingSeasonKeys)) {
+      cancelSeasonLoad(key);
+    }
+    for (const key of Array.from(seasonControllersRef.current.keys())) {
+      cancelSeasonLoad(key);
+    }
+  };
+
   const handleSelectionChange = async (keys: any) => {
     // Determine sizes: previous (from state) and current (from incoming keys)
     const prevSize = selectedKeys?.size ?? 0;
@@ -528,13 +636,12 @@ export default function CreateTeamProfile() {
       (k: string) => !(keys as Set<string>).has(k),
     );
 
-    // If any removed key is currently loading, block the removal
-    const tryingToRemoveLoading = removed.some((k) => loadingSeasonKeys.has(k));
-
-    if (tryingToRemoveLoading) {
-      // Revert UI to previous selected keys
-      setSelectedKeys(new Set(prevArr));
-
+    // If any removed key is currently loading, cancel its load instead of blocking
+    const loadingRemoved = removed.filter((k) => loadingSeasonKeys.has(k));
+    if (loadingRemoved.length > 0) {
+      for (const k of loadingRemoved) {
+        cancelSeasonLoad(k);
+      }
       return;
     }
 
@@ -575,9 +682,13 @@ export default function CreateTeamProfile() {
     }
 
     if (B4Size - curSize < 0) {
-      // console.log("ADD "+parseInt(keys.currentKey.substring(1, 3)));
-
       const currentKey = keys.currentKey;
+
+      // abort any prior controller for this season, then create a new one
+      const prior = seasonControllersRef.current.get(currentKey);
+      if (prior) prior.abort();
+      const controller = new AbortController();
+      seasonControllersRef.current.set(currentKey, controller);
 
       // mark this season as loading (used to block removals and show spinner)
       setLoadingSeasonKeys((prev) => {
@@ -590,170 +701,161 @@ export default function CreateTeamProfile() {
 
       setNavLoading(true);
 
-      for (const season of data.leagues[0].league_seasons_info) {
-        // console.log("CHECK SEASON ",season.season_number);
-        //console.log("CURRENT KEY SEASON ",parseInt(keys.currentKey.substring(1, 3)));
-        if (
-          parseInt(season.season_number) ===
-          parseInt(keys.currentKey.substring(1, 3))
-        ) {
-          let GotAllMyShit = [];
+      let GotAllMyShit: any[] = [];
+      let PlayedPlayers: PlayerStats[] = [];
+      let targetSeason: any = null;
 
-          for (const standing of season.season_standings) {
-            // console.log("JON HAS A FUNNY PENIS !!! ",standing);
-            for (const eachDivision of standing) {
-              // console.log("something ",eachDivision.division_name);
-              // console.log("something clicked",keys.currentKey.substring(4))
-              if (eachDivision.division_name == keys.currentKey.substring(4)) {
-                const GotMyShit = await ObtainVetoInfo(
-                  eachDivision.championship_id,
-                  data.teamdata?.team_id,
-                  parseInt(keys.currentKey.substring(1)),
-                  eachDivision.division_name,
-                );
+      try {
+        for (const season of data.leagues[0].league_seasons_info) {
+          if (controller.signal.aborted) break;
+          if (
+            parseInt(season.season_number) ===
+            parseInt(keys.currentKey.substring(1, 3))
+          ) {
+            targetSeason = season;
 
-                eachDivision.SeasonNumber = season.season_number;
-                // console.log("Cogt my shit? ",GotMyShit)
-                for (const eachmatch of GotMyShit) {
-                  GotAllMyShit.push(eachmatch);
+            for (const standing of season.season_standings) {
+              if (controller.signal.aborted) break;
+              for (const eachDivision of standing) {
+                if (controller.signal.aborted) break;
+                if (eachDivision.division_name == keys.currentKey.substring(4)) {
+                  const GotMyShit = await ObtainVetoInfo(
+                    eachDivision.championship_id,
+                    data.teamdata?.team_id,
+                    parseInt(keys.currentKey.substring(1)),
+                    eachDivision.division_name,
+                    controller.signal,
+                  );
+                  if (controller.signal.aborted) {
+                    GotAllMyShit.length = 0;
+                    return;
+                  }
+                  eachDivision.SeasonNumber = season.season_number;
+                  for (const eachmatch of GotMyShit) {
+                    GotAllMyShit.push(eachmatch);
+                  }
                 }
               }
             }
-          }
 
-          // console.log("GOT ALL MY FUCING SHIT??? ",GotAllMyShit);
-          // console.log("UMMMM??? ",season);
-          GotAllMyShit.sort(
-            (a: any, b: any) =>
-              b.teamMatchData.finished_at - a.teamMatchData.finished_at,
-          );
-          if (B4Size == 0) {
-            //  console.log("WHAT IS IN HERE ??? ",season);
-            setUiNode((prev) => [
-              <div
-                key={`S${season.season_number}-${keys.currentKey.substring(4)}`}
-                className=""
-                id={`S${season.season_number} ${keys.currentKey.substring(4)}`}
-              >
-                {CreateMatchNavbar(
-                  GotAllMyShit,
-                  data.teamdata.team_id,
-                  season.season_standings,
-                  season.season_number,
-                  keys.currentKey.substring(4),
-                )}
-              </div>,
-            ]);
-          } else {
-            setUiNode((prev) => [
-              ...prev,
-              <div
-                key={`S${season.season_number}-${keys.currentKey.substring(4)}`}
-                className=""
-                id={`S${season.season_number} ${keys.currentKey.substring(4)}`}
-              >
-                {CreateMatchNavbar(
-                  GotAllMyShit,
-                  data.teamdata.team_id,
-                  season.season_standings,
-                  season.season_number,
-                  keys.currentKey.substring(4),
-                )}
-              </div>,
-            ]);
-          }
+            GotAllMyShit.sort(
+              (a: any, b: any) =>
+                b.teamMatchData.finished_at - a.teamMatchData.finished_at,
+            );
 
-          // Accumulate data when adding seasons
-          setTeamData((prev: any) =>
-            prev ? [...prev, ...GotAllMyShit] : GotAllMyShit,
-          );
-
-          //console.log("GOT ALL MY SHIT? ", GotAllMyShit);
-
-          //Find all of the players of every match, add them to an array that sorts players based of how much games they played
-          //if the games played by the user is over half of the most games played by someone, then that means they are an actual player, otherwise they are a sub.
-          let PlayedPlayers: PlayerStats[] = [];
-
-          for (const game of GotAllMyShit) {
-            for (const match of game.matchData.rounds) {
-              // console.log("LALALALAL ",match);
-              for (const team of match.teams) {
-                if (team.team_id === data.teamdata?.team_id) {
-                  // console.log("TEAM = ",team);
-                  for (const player of team.players) {
-                    const plyrObj = PlayedPlayers.find(
-                      (obj) => obj.player_id === player.player_id,
-                    );
-
-                    if (plyrObj) {
-                      plyrObj.count += 1;
-                    } else {
-                      let avatarsrc;
-
-                      if (
-                        game.teamMatchData.teams.faction1.faction_id ===
-                        data.teamdata?.team_id
-                      ) {
-                        for (const eachPlayerinTeam of game.teamMatchData.teams
-                          .faction1.roster) {
-                          if (eachPlayerinTeam.player_id === player.player_id) {
-                            avatarsrc = eachPlayerinTeam.avatar;
-                          }
-                        }
-                      } else {
-                        for (const eachPlayerinTeam of game.teamMatchData.teams
-                          .faction2.roster) {
-                          if (eachPlayerinTeam.player_id === player.player_id) {
-                            avatarsrc = eachPlayerinTeam.avatar;
-                          }
-                        }
-                      }
-                      if (avatarsrc == "") {
-                        avatarsrc = "/images/DEFAULT.jpg";
-                      }
-                      const latest = await FetchLatestUsername(
-                        player.player_id,
-                        data.teamdata?.team_id,
+            for (const game of GotAllMyShit) {
+              if (controller.signal.aborted) {
+                GotAllMyShit.length = 0;
+                PlayedPlayers.length = 0;
+                return;
+              }
+              for (const match of game.matchData.rounds) {
+                for (const team of match.teams) {
+                  if (team.team_id === data.teamdata?.team_id) {
+                    for (const player of team.players) {
+                      const plyrObj = PlayedPlayers.find(
+                        (obj) => obj.player_id === player.player_id,
                       );
 
-                      PlayedPlayers.push({
-                        player_name: player.nickname,
-                        player_id: player.player_id,
-                        latest_player_name: latest?.nickname,
-                        avatar_img: latest?.avatar,
-                        count: 1,
-                      });
+                      if (plyrObj) {
+                        plyrObj.count += 1;
+                      } else {
+                        let avatarsrc;
+
+                        if (
+                          game.teamMatchData.teams.faction1.faction_id ===
+                          data.teamdata?.team_id
+                        ) {
+                          for (const eachPlayerinTeam of game.teamMatchData.teams
+                            .faction1.roster) {
+                            if (eachPlayerinTeam.player_id === player.player_id) {
+                              avatarsrc = eachPlayerinTeam.avatar;
+                            }
+                          }
+                        } else {
+                          for (const eachPlayerinTeam of game.teamMatchData.teams
+                            .faction2.roster) {
+                            if (eachPlayerinTeam.player_id === player.player_id) {
+                              avatarsrc = eachPlayerinTeam.avatar;
+                            }
+                          }
+                        }
+                        if (avatarsrc == "") {
+                          avatarsrc = "/images/DEFAULT.jpg";
+                        }
+                        const latest = await FetchLatestUsername(
+                          player.player_id,
+                          data.teamdata?.team_id,
+                          controller.signal,
+                        );
+                        if (controller.signal.aborted) {
+                          GotAllMyShit.length = 0;
+                          PlayedPlayers.length = 0;
+                          return;
+                        }
+
+                        PlayedPlayers.push({
+                          player_name: player.nickname,
+                          player_id: player.player_id,
+                          latest_player_name: latest?.nickname,
+                          avatar_img: latest?.avatar,
+                          count: 1,
+                        });
+                      }
                     }
                   }
                 }
               }
             }
+
+            break;
           }
-
-          // console.log("GOT ALL PLAYED PLAYERS: ",PlayedPlayers);
-          
-          if (PlayedPlayers.length === 0) {
-            setUseDefaultRoster(true);
-          } else {
-            setUseDefaultRoster(false);
-            addRosterForSeason(PlayedPlayers, season.season_number);
-          }
-          
-          // Remove this season from loading set and update navLoading
-          setLoadingSeasonKeys((prev) => {
-            const copy = new Set(prev);
-
-            copy.delete(currentKey);
-            // update global navLoading based on remaining loading seasons
-            setNavLoading(copy.size > 0);
-
-            return copy;
-          });
-
-          setneedsPlaceholder(false);
-
-          return;
         }
+
+        if (controller.signal.aborted) return;
+
+        const newNode = (
+          <div
+            key={`S${targetSeason?.season_number}-${keys.currentKey.substring(4)}`}
+            className=""
+            id={`S${targetSeason?.season_number} ${keys.currentKey.substring(4)}`}
+          >
+            {CreateMatchNavbar(
+              GotAllMyShit,
+              data.teamdata.team_id,
+              targetSeason?.season_standings,
+              targetSeason?.season_number,
+              keys.currentKey.substring(4),
+            )}
+          </div>
+        );
+        setUiNode((prev) => [
+          ...prev.filter((n) => n?.props?.id !== currentKey),
+          newNode,
+        ]);
+        setTeamData((prev: any) =>
+          prev ? [...prev, ...GotAllMyShit] : GotAllMyShit,
+        );
+
+        if (PlayedPlayers.length === 0) {
+          setUseDefaultRoster(true);
+        } else {
+          setUseDefaultRoster(false);
+          addRosterForSeason(PlayedPlayers, targetSeason?.season_number);
+        }
+      } catch (err: any) {
+        if (err?.name !== "AbortError") console.error(err);
+      } finally {
+        if (seasonControllersRef.current.get(currentKey) === controller) {
+          seasonControllersRef.current.delete(currentKey);
+        }
+        setLoadingSeasonKeys((prev) => {
+          const copy = new Set(prev);
+          copy.delete(currentKey);
+          setNavLoading(copy.size > 0);
+          return copy;
+        });
+        setneedsPlaceholder(false);
       }
     } else if (B4Size - curSize > 0) {
       // console.log("REMOVE");
@@ -871,12 +973,13 @@ export default function CreateTeamProfile() {
                     {data.leagues?.length > 0 ? (
                       <div className="flex">
                         <div className="ml-2">
-                          <Dropdown
-                            classNames={{
-                              content:
-                                "bg-nothinground backdrop-blur-lg shadow-none border-0 p-0 backdrop-blur-md",
-                            }}
-                          >
+                          <div className="flex items-center gap-2">
+                            <Dropdown
+                              classNames={{
+                                content:
+                                  "bg-nothinground backdrop-blur-lg shadow-none border-0 p-0 backdrop-blur-md",
+                              }}
+                            >
                             <DropdownTrigger>
                               <Button
                                 className="capitalize text-white font-play text-lg mr-2 mt-1 bg-black-50"
@@ -1069,7 +1172,7 @@ export default function CreateTeamProfile() {
                                             }
                                             endContent={
                                               isLoading ? (
-                                                <div className="mr-2 flex items-center">
+                                                <div className="mr-2 flex items-center" title="Click to cancel">
                                                   <svg
                                                     className="animate-spin h-4 w-4 text-white"
                                                     fill="none"
@@ -1284,6 +1387,16 @@ export default function CreateTeamProfile() {
                               )}
                             </DropdownMenu>
                           </Dropdown>
+                          {isSeasonPending || loadingSeasonKeys.size > 0 ? (
+                            <Button
+                              className="text-white font-play text-sm bg-red-600/80 hover:bg-red-600"
+                              size="sm"
+                              onPress={handleCancelSearch}
+                            >
+                              Cancel
+                            </Button>
+                          ) : null}
+                        </div>
                         </div>
                       </div>
                     ) : null}

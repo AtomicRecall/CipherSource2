@@ -1,10 +1,11 @@
 import fetchUpcomingMatches from "@/components/FetchUpcomingMatches.js";
 import fetchGameStats from "@/components/FetchGameStats.js";
 
-export default async function ObtainVetoInfo(championshipID, teamID, seasonNum, seasonDiv) {
+export default async function ObtainVetoInfo(championshipID, teamID, seasonNum, seasonDiv, signal) {
  // console.log("CHAMP ID: ", championshipID);
   
-  const res = await fetchUpcomingMatches(teamID, championshipID);
+  if (signal?.aborted) return [];
+  const res = await fetchUpcomingMatches(teamID, championshipID, signal);
   if(res.status == "404"){
     return;
   }
@@ -13,6 +14,7 @@ export default async function ObtainVetoInfo(championshipID, teamID, seasonNum, 
   let Stats = [];
 
   for (const match of fart.payload.items) {
+    if (signal?.aborted) { Stats.length = 0; return []; }
    // console.log("penis 123",match);
     let shouldFinish = false;
     for (const team of match.factions){
@@ -40,8 +42,9 @@ export default async function ObtainVetoInfo(championshipID, teamID, seasonNum, 
 
     if (match.status === "finished") {
         let amtOfPicks = 0;
-      const stats = await fetchGameStats(match.origin.id, seasonNum, seasonDiv);
+      const stats = await fetchGameStats(match.origin.id, seasonNum, seasonDiv, signal);
       console.log("DA STATS OR NO?", stats);
+      if (signal?.aborted) { Stats.length = 0; return []; }
       if(stats && (!stats.skipPrinting || shouldFinish)){
         
         for (let d = 0; d < stats.PicksAndBans["payload"].tickets[stats.PicksAndBans["payload"].tickets.length-1].entities.length; d++) {
@@ -72,9 +75,10 @@ export default async function ObtainVetoInfo(championshipID, teamID, seasonNum, 
   return Stats;
 }
 
-export async function teamPlayedMatchInSeason(championshipID, teamID) {
+export async function teamPlayedMatchInSeason(championshipID, teamID, signal) {
   try {
-    const res = await fetchUpcomingMatches(teamID, championshipID);
+    if (signal?.aborted) return false;
+    const res = await fetchUpcomingMatches(teamID, championshipID, signal);
     if (!res || res.status == "404") return false;
     const fart = await res.json();
     const items = fart?.payload?.items ?? [];
@@ -85,6 +89,7 @@ export async function teamPlayedMatchInSeason(championshipID, teamID) {
       return true;
     });
   } catch (err) {
+    if (err?.name === "AbortError") return false;
     console.error(err);
     return false;
   }
